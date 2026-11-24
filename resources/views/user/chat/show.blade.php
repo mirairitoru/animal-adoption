@@ -61,13 +61,13 @@
                                     {{ $message->message }}
                                 </div>
                             </div>
-                            <div class="text-center">
+                            <div class="flex flex-col justify-end text-center">
                                 @if($message->isReadBy('user'))
                                     <span class="text-xs text-blue-500">
                                         既読
                                     </span>
                                 @endif
-                                <p class="flex items-end text-xs text-gray-400">
+                                <p class="text-xs text-gray-400">
                                     {{ $message->created_at->format('H:i') }}
                                 </p>
                             </div>

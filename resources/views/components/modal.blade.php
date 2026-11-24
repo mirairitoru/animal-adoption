@@ -2,10 +2,11 @@
     <div class="bg-white p-4 lg:p-8 w-[90vw] lg:w-[85vw] max-w-[900px] max-h-[90vh] overflow-y-auto rounded-lg relative">
         <div class="flex border-b pb-3">
             <h2 class="mb-2 text-lg md:text-2xl font-bold">里親募集中一覧 > <span id="modal-title"></span></h2>
-            <button id="close-modal" class="absolute top-4 right-10 text-2xl hover:text-red-500">✕</button>
+            <button id="close-modal" class="absolute top-6 right-10 text-2xl hover:text-red-500">✕</button>
         </div>
         <div class="flex flex-col lg:flex-row mt-6 gap-6">
-            <div class="group relative flex items-center justify-center bg-gray-200 w-full lg:w-[65%] h-[280px] rounded-md overflow-hidden">
+            {{-- 画像：PCでは右側の項目（お気に入りボタンまで）の高さに合わせて広げる --}}
+            <div class="group relative flex items-center justify-center bg-gray-200 w-full lg:w-[65%] h-[280px] lg:h-auto lg:min-h-[280px] lg:self-stretch rounded-md overflow-hidden">
                 <div id="modal-carousel" class="w-full h-full"></div>
                 <button id="modal-prev" class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/70 text-white px-3 py-2 rounded-full invisible group-hover:visible">
                     <
@@ -26,6 +27,26 @@
                         興味あり
                     </button>
                 </form>
+                @auth('org')
+                    {{-- お気に入り：保護団体は「興味あり」と同じく利用不可 --}}
+                    <button type="button" disabled
+                        class="inline-flex items-center justify-center gap-2 border border-gray-500 bg-gray-500 text-white px-3 py-2 lg:py-3 w-full rounded cursor-not-allowed">
+                        <svg class="icon icon-heart w-5 h-5"><use href="/icons.svg#icon-heart"></use></svg>
+                        お気に入り(利用不可)
+                    </button>
+                @endauth
+                @auth('web')
+                    {{-- お気に入り（「興味あり」とは別） --}}
+                    <form id="bookmark-form" method="POST">
+                        @csrf
+                        <input type="hidden" name="_method" id="bookmark-method" value="POST">
+                        <button id="modal-bookmark-btn" type="submit"
+                            class="inline-flex items-center justify-center gap-2 border border-[#F56B01] px-3 py-2 lg:py-3 w-full rounded transition">
+                            <svg class="icon icon-heart w-5 h-5"><use href="/icons.svg#icon-heart"></use></svg>
+                            <span id="modal-bookmark-label">お気に入り</span>
+                        </button>
+                    </form>
+                @endauth
             </div>
         </div>
         <div class="mt-8 space-y-10 text-lg">
@@ -33,7 +54,7 @@
                 <span class="pt-1 w-[160px] shrink-0">
                     性格：
                 </span>
-                <span data-field="personality" class="text-center grid grid-cols-2 lg:grid-cols-4 gap-2 rounded"></span>
+                <span data-field="personality" class="flex flex-wrap gap-2 rounded"></span>
             </p>
             <p class="flex flex-wrap items-start">
                 <span class="w-[160px] shrink-0">

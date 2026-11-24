@@ -25,6 +25,8 @@ export default {
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
                 noto: ['"Noto Sans JP"', 'sans-serif'],
+                maru: ['"Zen Maru Gothic"', '"Noto Sans JP"', 'sans-serif'],
+                hand: ['Yomogi', 'cursive'],
             },
         },
     },

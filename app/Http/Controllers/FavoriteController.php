@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Animal;
 use App\Models\Favorite;
 use App\Notifications\FavoriteNotification;
+use App\Support\NotificationCleaner;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -81,6 +82,13 @@ class FavoriteController extends Controller
         $favorite->update([
             'status' => 'cancelled',
         ]);
+
+        // 保護団体への「興味あり」のお知らせを削除する
+        NotificationCleaner::delete(
+            $favorite->animal?->organization,
+            [FavoriteNotification::class],
+            ['animal_id' => $favorite->animal_id, 'user_id' => $favorite->user_id]
+        );
 
         return back()->with('success', '興味ありをキャンセルしました');        
     }

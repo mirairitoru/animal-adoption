@@ -2,17 +2,19 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notifiable;
 
 class AdoptionMatch extends Model
 {
+    use HasFactory;
+    
     protected $table = 'matches';
 
     protected $fillable = [
         'animal_id',
         'user_id',
-        'animal_id',
         'status',
     ];
     

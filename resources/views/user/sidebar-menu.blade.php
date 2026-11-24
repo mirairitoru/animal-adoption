@@ -31,5 +31,8 @@
                 </span>
             @endif
         </li>
+        <li>
+            <x-logout-button :action="route('logout')" />
+        </li>
     </ul>
 </div>

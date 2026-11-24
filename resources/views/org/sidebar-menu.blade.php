@@ -2,7 +2,7 @@
     <div class="text-lg font-bold text-[#5293FF]">
         【団体マイページ】
     </div>
-    <ul class="space-y-8 text-gray-700 font-medium">
+    <ul class="space-y-6 text-gray-700 font-medium">
         <li>
             <a href="{{ route('org.mypage') }}" class="hover:underline hover:text-[#5293FF]">ダッシュボード</a>
         </li>
@@ -19,7 +19,7 @@
         </li>
         <li>
             <a href="{{ route('org.favorite.index') }}"
-                class="{{ request()->routeIs('org.favorite.index') 
+                class="{{ request()->routeIs('org.favorite.index', 'org.match.index')
                 ? 'text-[#5293FF] underline'
                 : 'text-gray-700 hover:underline hover:text-[#5293FF]' }}">
                 マッチ管理
@@ -45,6 +45,9 @@
                 : 'text-gray-700 hover:underline hover:text-[#5293FF]' }}">
                 団体情報編集
             </a>
+        </li>
+        <li>
+            <x-logout-button :action="route('org.logout')" />
         </li>
     </ul>
 </div>

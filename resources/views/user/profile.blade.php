@@ -1,4 +1,4 @@
-<div class="bg-gradient-to-r from-orange-100 to-blue-100 p-6 min-h-[675px] rounded-lg shadow-lg">
+<div class="bg-gradient-to-r from-orange-100 to-blue-100 p-6 min-h-[675px] rounded-lg shadow-lg mt-6">
     <div class="bg-white border border-black p-6 rounded-lg min-h-[627px]">
         <h2 class="mb-4">ユーザー基本情報</h2>
 

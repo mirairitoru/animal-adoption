@@ -59,7 +59,6 @@ window.setRole = function(role) {
 };
 
 window.switchTab = function(role) {
-
     const userBtn = document.getElementById('login-btn-user');
     const orgBtn = document.getElementById('login-btn-org');
     const userForm = document.getElementById('userForm');
@@ -79,41 +78,48 @@ window.switchTab = function(role) {
     }
 };
 
-document.getElementById('login-btn-user').addEventListener('click', () => switchTab('user'));
-document.getElementById('login-btn-org').addEventListener('click', () => switchTab('org'));
-
-// ログインのタブ未選択チェック
-window.checkLoginTabSelected = function() {
+document.addEventListener('DOMContentLoaded', () => {
     const userBtn = document.getElementById('login-btn-user');
     const orgBtn = document.getElementById('login-btn-org');
 
-    if(!userBtn.classList.contains('active') && !orgBtn.classList.contains('active')) {
-        showPopup("「一般ユーザー」または「保護団体」\nを選択してください");
-        document.activeElement.blur();
-        return false;
+    if(userBtn && orgBtn) {
+        document.getElementById('login-btn-user').addEventListener('click', () => switchTab('user'));
+        document.getElementById('login-btn-org').addEventListener('click', () => switchTab('org'));
     }
-    return true;
-};
+});
 
-window.showPopup = function(message) {
-    const popup = document.getElementById('popup-message');
-    const text = document.getElementById('popup-text');
-    const box = document.getElementById('popup-box');
+// ログインのタブ未選択チェック
+// window.checkLoginTabSelected = function() {
+//     const userBtn = document.getElementById('login-btn-user');
+//     const orgBtn = document.getElementById('login-btn-org');
 
-    text.innerHTML = message.replace(/\n/g, "<br>");
-    popup.classList.remove('hidden');
-    box.classList.remove('opacity-0');
-    box.classList.add('opacity-100');
+//     if(!userBtn.classList.contains('active') && !orgBtn.classList.contains('active')) {
+//         showPopup("「一般ユーザー」または「保護団体」\nを選択してください");
+//         document.activeElement.blur();
+//         return false;
+//     }
+//     return true;
+// };
 
-    setTimeout(() => {
-        box.classList.remove('opacity-100');
-        box.classList.add('opacity-0');
-    }, 2000);
+// window.showPopup = function(message) {
+//     const popup = document.getElementById('popup-message');
+//     const text = document.getElementById('popup-text');
+//     const box = document.getElementById('popup-box');
 
-    setTimeout(() => {
-        popup.classList.add('hidden');
-    }, 2500);
-}
+//     text.innerHTML = message.replace(/\n/g, "<br>");
+//     popup.classList.remove('hidden');
+//     box.classList.remove('opacity-0');
+//     box.classList.add('opacity-100');
+
+//     setTimeout(() => {
+//         box.classList.remove('opacity-100');
+//         box.classList.add('opacity-0');
+//     }, 2000);
+
+//     setTimeout(() => {
+//         popup.classList.add('hidden');
+//     }, 2500);
+// }
 
 function setModalImages(images) {
 
@@ -220,6 +226,23 @@ document.addEventListener('DOMContentLoaded', function() {
                 favoriteBtn.classList.add('bg-blue-600', 'border-blue-600');
             }
 
+            // お気に入り（ユーザーのみ・「興味あり」とは別）
+            const bookmarkForm = document.getElementById('bookmark-form');
+            if(bookmarkForm) {
+                const isBookmarked = e.currentTarget.dataset.bookmarked === 'true';
+                const bookmarkBtn = document.getElementById('modal-bookmark-btn');
+                const bookmarkLabel = document.getElementById('modal-bookmark-label');
+
+                bookmarkForm.action = `/bookmarks/${animalId}`;
+                document.getElementById('bookmark-method').value = isBookmarked ? 'DELETE' : 'POST';
+                bookmarkLabel.textContent = isBookmarked ? 'お気に入り済み（外す）' : 'お気に入りに追加';
+
+                bookmarkBtn.classList.toggle('bg-[#F56B01]', isBookmarked);
+                bookmarkBtn.classList.toggle('text-white', isBookmarked);
+                bookmarkBtn.classList.toggle('bg-white', !isBookmarked);
+                bookmarkBtn.classList.toggle('text-[#F56B01]', !isBookmarked);
+            }
+
             document.querySelectorAll('#modal [data-field]').forEach(el => {
                 const key = el.dataset.field;
                 el.textContent = e.currentTarget.dataset[key] || '';
@@ -238,7 +261,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     personality.split(',').map(p => p.trim()).forEach(p => {
                         const span = document.createElement('span');
                         span.textContent = p;
-                        span.className = "border px-4 py-1 mr-4 inline-block border-black rounded";
+                        // whitespace-nowrap：文字数が多くてもタグ内で改行しない（横1列）
+                        span.className = "border px-4 py-1 inline-block border-black rounded whitespace-nowrap";
                         container.appendChild(span);
                     });
                 }
@@ -332,13 +356,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if(menuBtn && mobileMenu && overlay) {
         menuBtn.addEventListener('click', () => {
-            mobileMenu.classList.remove('-translate-x-full');
+            mobileMenu.classList.remove('translate-x-full');
             mobileMenu.classList.add('translate-x-0');
             overlay.classList.remove('hidden');
         });
 
         overlay.addEventListener('click', () => {
-            mobileMenu.classList.add('-translate-x-full');
+            mobileMenu.classList.add('translate-x-full');
             mobileMenu.classList.remove('translate-x-0');
             overlay.classList.add('hidden');
         });

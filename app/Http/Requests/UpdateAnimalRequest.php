@@ -25,7 +25,7 @@ class UpdateAnimalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'animal_name' => 'required|string|max:101',
+            'animal_name' => 'required|string|max:100',
             'species' => 'required|in:犬,猫,その他',
             'age' => 'required|in:growth,youth,adult,senior',
             'sex' => 'required|in:オス,メス,その他',

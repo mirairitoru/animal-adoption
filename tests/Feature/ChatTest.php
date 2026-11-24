@@ -1,0 +1,193 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| チャットのテスト（ユーザー側・保護団体側）
+|--------------------------------------------------------------------------
+| User\ChatController と Org\ChatController を確かめます。
+|
+| ■ 既読の仕組み
+|   メッセージを「開いた」ときに、message_reads テーブルに
+|   「誰が（reader_type / reader_id）どのメッセージ（message_id）を読んだか」が保存されます。
+|   ・ユーザーがチャットを開く → 団体からのメッセージが既読になる
+|   ・団体がチャットを開く     → ユーザーからのメッセージが既読になる
+*/
+
+use App\Models\Message;
+use App\Models\Organization;
+use App\Models\User;
+
+// ===== ユーザー側 =====
+
+test('ユーザーはチャットを送信できる', function () {
+    [$org, $animal, $user, $match, $chat] = createMatchWithChat();
+
+    $this->actingAs($user, 'web')
+        ->post(route('user.chat.store', $match), ['message' => 'はじめまして'])
+        ->assertRedirect(route('user.chat.show', $match));
+
+    $this->assertDatabaseHas('messages', [
+        'chat_id' => $chat->id,
+        'sender_type' => 'user',
+        'sender_id' => $user->id,
+        'message' => 'はじめまして',
+    ]);
+});
+
+test('空のメッセージは送信できない', function (string $guard, string $routeName) {
+    [$org, $animal, $user, $match] = createMatchWithChat();
+    // $guard が 'web' ならユーザー、'org' なら団体でログイン
+    $actor = $guard === 'web' ? $user : $org;
+
+    $this->actingAs($actor, $guard)
+        ->post(route($routeName, $match), ['message' => ''])
+        ->assertSessionHasErrors('message');
+
+    expect(Message::count())->toBe(0);
+})->with([
+    'ユーザー' => ['web', 'user.chat.store'],
+    '保護団体' => ['org', 'org.chat.store'],
+]);
+
+test('ユーザーがチャットを開くと、団体からのメッセージが既読になる', function () {
+    [$org, $animal, $user, $match, $chat] = createMatchWithChat();
+    $fromOrg = $chat->messages()->create(['sender_type' => 'organization', 'sender_id' => $org->id, 'message' => '団体から']);
+    $fromUser = $chat->messages()->create(['sender_type' => 'user', 'sender_id' => $user->id, 'message' => '自分から']);
+
+    $this->actingAs($user, 'web')
+        ->get(route('user.chat.show', $match))
+        ->assertOk()
+        ->assertSee('団体から')
+        ->assertSee('自分から');
+
+    // 団体からのメッセージだけ「ユーザーが既読」になる
+    expect($fromOrg->reads()->where('reader_type', 'user')->where('reader_id', $user->id)->exists())->toBeTrue();
+    expect($fromUser->reads()->exists())->toBeFalse();
+});
+
+test('ユーザーのチャット一覧に、未読件数が表示される', function () {
+    [$org, $animal, $user, $match, $chat] = createMatchWithChat();
+    $chat->messages()->create(['sender_type' => 'organization', 'sender_id' => $org->id, 'message' => '1通目']);
+    $chat->messages()->create(['sender_type' => 'organization', 'sender_id' => $org->id, 'message' => '2通目']);
+
+    $matches = $this->actingAs($user, 'web')
+        ->get(route('user.chat.index'))
+        ->assertOk()
+        ->viewData('matches');
+
+    expect($matches->first()->unread_count)->toBe(2);
+});
+
+test('ユーザーがチャットを開いている間も、横の一覧に他のチャットの未読件数が表示される', function () {
+    // 同じユーザーが2つのマッチを持っている状態
+    [, , $user, $openedMatch] = createMatchWithChat();
+    [$otherOrg, , , $otherMatch, $otherChat] = createMatchWithChat();
+    $otherMatch->update(['user_id' => $user->id]);
+    $otherChat->messages()->create(['sender_type' => 'organization', 'sender_id' => $otherOrg->id, 'message' => '未読です']);
+
+    // 1つ目のチャットを開く
+    $matches = $this->actingAs($user, 'web')
+        ->get(route('user.chat.show', $openedMatch))
+        ->viewData('matches');
+
+    // 2つ目のチャットの未読(1件)が一覧に出ているはず
+    expect($matches->firstWhere('id', $otherMatch->id)->unread_count)->toBe(1);
+});
+
+test('ユーザーのチャット一覧は、動物名・団体名で検索できる', function () {
+    [, , $user] = createMatchWithChat(['animal_name' => 'ケンサクタイショウ']);
+    // 同じユーザーで、別の動物とのマッチも作る
+    [, $otherAnimal, , $otherMatch] = createMatchWithChat(['animal_name' => 'ベツノコ']);
+    $otherMatch->update(['user_id' => $user->id]);
+
+    $matches = $this->actingAs($user, 'web')
+        ->get(route('user.chat.index', ['q' => 'ケンサク']))
+        ->viewData('matches');
+
+    expect($matches->pluck('animal.animal_name')->all())->toBe(['ケンサクタイショウ']);
+});
+
+test('ユーザーは他の人のチャットを見たり送信したりできない', function () {
+    [, , , $match] = createMatchWithChat();
+    $stranger = User::factory()->create();
+
+    $this->actingAs($stranger, 'web')->get(route('user.chat.show', $match))->assertForbidden();
+    $this->actingAs($stranger, 'web')->post(route('user.chat.store', $match), ['message' => 'こんにちは'])->assertForbidden();
+
+    expect(Message::count())->toBe(0);
+});
+
+// ===== 保護団体側 =====
+
+test('団体はチャットを送信できる', function () {
+    [$org, $animal, $user, $match, $chat] = createMatchWithChat();
+
+    $this->actingAs($org, 'org')
+        ->post(route('org.chat.store', $match), ['message' => 'ご連絡ありがとうございます'])
+        ->assertRedirect(route('org.chat.show', $match));
+
+    $this->assertDatabaseHas('messages', [
+        'chat_id' => $chat->id,
+        'sender_type' => 'organization',
+        'sender_id' => $org->id,
+    ]);
+});
+
+test('団体がチャットを開くと、ユーザーからのメッセージが既読になる', function () {
+    [$org, $animal, $user, $match, $chat] = createMatchWithChat();
+    $fromUser = $chat->messages()->create(['sender_type' => 'user', 'sender_id' => $user->id, 'message' => 'ユーザーから']);
+
+    $this->actingAs($org, 'org')
+        ->get(route('org.chat.show', $match))
+        ->assertOk()
+        ->assertSee('ユーザーから');
+
+    expect($fromUser->reads()->where('reader_type', 'organization')->where('reader_id', $org->id)->exists())->toBeTrue();
+});
+
+test('団体のチャット一覧に、未読件数が表示される', function () {
+    [$org, $animal, $user, $match, $chat] = createMatchWithChat();
+    $chat->messages()->create(['sender_type' => 'user', 'sender_id' => $user->id, 'message' => '未読です']);
+
+    $matches = $this->actingAs($org, 'org')
+        ->get(route('org.chat.index'))
+        ->assertOk()
+        ->viewData('matches');
+
+    expect($matches->first()->unread_count)->toBe(1);
+});
+
+test('団体のチャット一覧には、自分の動物のマッチだけが表示される', function () {
+    [$org, $myAnimal] = createMatchWithChat();
+    createMatchWithChat(); // 別の団体のマッチ
+
+    $matches = $this->actingAs($org, 'org')->get(route('org.chat.index'))->viewData('matches');
+
+    expect($matches)->toHaveCount(1);
+    expect($matches->first()->animal_id)->toBe($myAnimal->id);
+});
+
+test('団体は他の団体のチャットを見たり送信したりできない', function () {
+    [, , , $match] = createMatchWithChat();
+    $otherOrg = Organization::factory()->create();
+
+    $this->actingAs($otherOrg, 'org')->get(route('org.chat.show', $match))->assertForbidden();
+    $this->actingAs($otherOrg, 'org')->post(route('org.chat.store', $match), ['message' => 'こんにちは'])->assertForbidden();
+
+    expect(Message::count())->toBe(0);
+});
+
+// ===== リアルタイムチャットの権限（routes/channels.php） =====
+
+test('リアルタイムチャットのチャンネルには、そのマッチのユーザーと団体だけが参加できる', function () {
+    [$org, $animal, $user, $match, $chat] = createMatchWithChat();
+
+    // routes/channels.php に登録された「chat.{chatId}」の判定処理を取り出す
+    $authorize = Illuminate\Support\Facades\Broadcast::getChannels()->get('chat.{chatId}');
+
+    expect($authorize($user, $chat->id))->toBeTrue();                                // マッチしたユーザー
+    expect($authorize($org, $chat->id))->toBeTrue();                                 // 動物の団体
+    expect($authorize(User::factory()->create(), $chat->id))->toBeFalse();           // 関係ないユーザー
+    expect($authorize(Organization::factory()->create(), $chat->id))->toBeFalse();   // 関係ない団体
+    expect($authorize($user, 999999))->toBeFalse();                                  // 存在しないチャット
+});

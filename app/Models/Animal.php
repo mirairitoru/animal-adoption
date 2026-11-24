@@ -70,6 +70,31 @@ class Animal extends Model
             ->exists();
     }
 
+    public function bookmarks()
+    {
+        return $this->hasMany(Bookmark::class);
+    }
+
+    /**
+     * ログイン中のユーザーがお気に入りに追加しているか
+     * コントローラーで $animal->isBookmarked = ... と一括でセット済みならその値を使い、
+     * セットされていない画面（興味ありリストなど）ではここで確認する。
+     */
+    public function getIsBookmarkedAttribute($value)
+    {
+        if($value !== null) {
+            return (bool) $value;
+        }
+
+        if(!Auth::guard('web')->check()) {
+            return false;
+        }
+
+        return $this->bookmarks()
+            ->where('user_id', Auth::guard('web')->id())
+            ->exists();
+    }
+
     public function matche()
     {
         return $this->hasMany(AdoptionMatch::class);

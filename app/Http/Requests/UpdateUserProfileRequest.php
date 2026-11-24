@@ -23,9 +23,9 @@ class UpdateUserProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nickname' => 'required|string|max:256',
+            'nickname' => 'required|string|max:255',
             'residence_area' => 'nullable|string',
-            'user_age' => 'nullable|integer|min:1|max:119',
+            'user_age' => 'nullable|integer|min:1|max:120',
             'animal_care_experience' => 'nullable|string',
             'animal_care_details' => 'nullable|string',
             'self_introduction' => 'nullable|string',

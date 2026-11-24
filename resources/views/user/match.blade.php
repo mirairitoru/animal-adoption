@@ -55,12 +55,13 @@
                             @csrf
                             @method('DELETE')
                             @if($match->status !== '譲渡完了')
-                                <button type="submit"
-                                    class="bg-gray-200 px-4 py-1 w-30"
-                                    onclick="return confirm('本当に削除しますか？')"
-                                    >
+                                <x-confirm-submit-button
+                                    :message="'「' . $match->animal->animal_name . '」とのマッチをキャンセルしますか？'"
+                                    note="マッチが解除され、この子は再び「募集中」に戻ります。"
+                                    confirm-text="キャンセルする"
+                                    class="bg-gray-200 px-4 py-1 w-30">
                                     キャンセル
-                                </button>
+                                </x-confirm-submit-button>
                             @endif
                         </form>
                     </div>

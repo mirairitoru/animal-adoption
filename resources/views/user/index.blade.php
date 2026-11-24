@@ -53,11 +53,13 @@
                         <form action="{{ route('favorites.destroy', $favorite->id) }}" method="POST">
                             @csrf
                             @method('DELETE')
-                            <button type="submit"
-                                onclick="return confirm('本当に削除しますか？')"
+                            <x-confirm-submit-button
+                                :message="'「' . $favorite->animal->animal_name . '」の興味ありをキャンセルしますか？'"
+                                note="保護団体へ送った「興味あり」が取り消されます。"
+                                confirm-text="キャンセルする"
                                 class="bg-gray-200 px-4 py-1 rounded w-full sm:w-auto">
                                 キャンセル
-                            </button>
+                            </x-confirm-submit-button>
                         </form>
                     </div>
                 </div>

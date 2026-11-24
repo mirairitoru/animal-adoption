@@ -46,6 +46,12 @@ class User extends Authenticatable
         return $this->hasMany(Favorite::class);
     }
 
+    // お気に入り（「興味あり」とは別）
+    public function bookmarks()
+    {
+        return $this->hasMany(Bookmark::class);
+    }
+
     public function matches()
     {
         return $this->hasMany(AdoptionMatch::class);

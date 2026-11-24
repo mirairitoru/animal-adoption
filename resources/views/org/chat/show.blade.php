@@ -3,7 +3,7 @@
         <div class="flex flex-col bg-white lg:h-full h-[650px] lg:max-h-[650px]">
             <div class="flex items-center px-6 py-2 border-b border-black bg-white">
                 <div class="flex items-start">
-                    <a href="{{ route('org.chat.index', $selectedMatch->id) }}" class="hover:text-blue-100 lg:hidden">
+                    <a href="{{ route('org.chat.index', $selectedMatch->id) }}" class="hover:text-blue-100">
                         <svg class="icon icon-reply w-8 h-8 text-blue-400">
                             <use href="/icons.svg#icon-reply"></use>
                         </svg>
@@ -61,13 +61,13 @@
                                     {{ $message->message }}
                                 </div>
                             </div>
-                            <div class="text-center relative">
+                            <div class="flex flex-col justify-end text-center">
                                 @if($message->isReadBy('organization'))
                                     <span class="text-xs text-blue-500">
                                         既読
                                     </span>
                                 @endif
-                                <p class="absolute top-5 left-0 text-xs text-gray-400">
+                                <p class="text-xs text-gray-400">
                                     {{ $message->created_at->format('H:i') }}
                                 </p>
                             </div>

@@ -105,7 +105,7 @@ class ChatController extends Controller
         ->latest()
         ->get()
         ->map(function ($match) use ($user) {
-            if(!$match->caht) {
+            if(!$match->chat) {
                 $match->unread_count = 0;
                 return $match;
             }

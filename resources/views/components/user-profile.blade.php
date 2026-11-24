@@ -1,7 +1,7 @@
 <div class="bg-white w-[90vw] lg:w-[85vw] max-w-[900px] min-h-[650px] max-h-[90vh] overflow-y-auto p-4 lg:p-8 relative rounded-lg">
     <div class="flex">
         <h2 class="mb-4">ユーザー基本情報</h2>
-        <button id="user-close-modal" class="absolute top-4 right-4 text-xl hover:text-red-500">x</button>
+        <button id="user-close-modal" class="absolute top-5 right-8 text-xl hover:text-red-500">✕</button>
     </div>
     <div class="relative border-t lg:border-b border-black py-4">
         <div class="flex flex-col lg:flex-row items-start lg:items-center">

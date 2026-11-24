@@ -20,7 +20,7 @@
             <a href="{{ route('org.match.index', [
                 'animal_id' => $animal->id,
             ]) }}"
-                class="w-full flex items-center gap-4 p-2 mb-4 border rounded relative hover:bg-orange-100 hover:border-orange-300 cursor-pointer
+                class="w-full flex items-center gap-4 mb-4 border rounded relative hover:bg-orange-100 hover:border-orange-300 cursor-pointer
                     {{ request('animal_id') == $animal->id ? 'bg-orange-100' : '' }}">
                 @if($animal->images->first())
                     <img src="{{ asset('storage/' .$animal->images->first()->path) }}" alt="画像" class="w-14 h-14 sm:w-16 sm:h-16 object-cover rounded">

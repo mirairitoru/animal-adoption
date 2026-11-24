@@ -23,8 +23,8 @@ class UpdateOrganizationProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'org_name' => 'required|string|min:4|max:255',
-            'contact_name' => 'required|string|min:2|max:255',
+            'org_name' => 'required|string|min:3|max:255',
+            'contact_name' => 'required|string|min:1|max:255',
             'location' => 'nullable|string|max:255',
             'activity_description' => 'nullable|string',
             'adoption_summary' => 'nullable|string',

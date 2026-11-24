@@ -67,7 +67,7 @@
 
                 <div class="flex sm:flex-row items-center justify-between lg:ml-4 flex-1">
                     {{-- 上段 --}}
-                    <div class="flex flex-col items-center sm:flex-row gap-4 text-lg sm:justify-evenly">
+                    <div class="flex flex-col items-center gap-4 text-lg sm:justify-evenly">
                         <p>{{ $favorite->user->nickname }}</p>
                         <p>{{ $favorite->user->residence_area }}</p>
                     </div>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7DB3FF"/><stop offset="1" stop-color="#3D7FF0"/></linearGradient>
+    <linearGradient id="o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB547"/><stop offset="1" stop-color="#F57F17"/></linearGradient>
+  </defs>
+  <!-- 指球 -->
+  <ellipse cx="11" cy="27" rx="6.5" ry="8" fill="url(#b)" transform="rotate(-20 11 27)"/>
+  <ellipse cx="23" cy="14" rx="7" ry="9" fill="url(#b)" transform="rotate(-8 23 14)"/>
+  <ellipse cx="41" cy="14" rx="7" ry="9" fill="url(#o)" transform="rotate(8 41 14)"/>
+  <ellipse cx="53" cy="27" rx="6.5" ry="8" fill="url(#o)" transform="rotate(20 53 27)"/>
+  <!-- ハートの肉球（左:青 / 右:オレンジ） -->
+  <path d="M32 33c-3-5-15-6-17 3-1.8 8 9 15 17 23z" fill="url(#b)"/>
+  <path d="M32 33c3-5 15-6 17 3 1.8 8-9 15-17 23z" fill="url(#o)"/>
+  <!-- 中の白いハート -->
+  <path d="M32 44c-1.4-2.4-6.5-2.6-6.8 1.4-.2 3 3.6 5.6 6.8 8.4 3.2-2.8 7-5.4 6.8-8.4-.3-4-5.4-3.8-6.8-1.4z" fill="#fff"/>
+</svg>

@@ -1,6 +1,6 @@
-<div class="text-center mb-6">
+<div class="text-center my-6">
     <a href="{{ route('org.animals.create') }}"
-        class="px-6 py-2 font-bold hover:underline hover:text-white bg-blue-50 hover:bg-blue-500 rounded-lg shadow-md">
+        class="px-6 py-2 font-bold hover:underline hover:text-white bg-blue-50 hover:bg-[#F56B01] rounded-lg shadow-md">
         【＋新しい動物を登録】
     </a>
 </div>
@@ -22,8 +22,18 @@
                 <tbody class="min-h-[400px]">
                     @if($animals->isEmpty())
                         <tr>
-                            <td colspan="7" class="border border-black py-6 text-center">
-                                登録している動物はいません
+                            <td colspan="7" class="border border-black p-4">
+                                <x-empty-animals>
+                                    <x-slot:title>登録している動物は<span class="text-[#F5A04A]">まだいません</span></x-slot:title>
+                                    新しい家族を待っている子を登録して、<br>
+                                    素敵な出会いのきっかけをつくりましょう。
+                                    <x-slot:action>
+                                        <a href="{{ route('org.animals.create') }}"
+                                            class="inline-block px-6 py-2 rounded-full bg-[#F56B01] text-white font-bold hover:opacity-90 transition">
+                                            ＋ 新しい動物を登録
+                                        </a>
+                                    </x-slot:action>
+                                </x-empty-animals>
                             </td>
                         </tr>
                     @else
@@ -39,13 +49,7 @@
                                     <div class="grid grid-cols-1 gap-4 py-2 lg:flex lg:space-x-4 lg:justify-center">
                                         @include('components.modal-button')
                                         <a href="{{ route('org.animals.edit', $animal->id) }}" class="hover:underline hover:text-blue-600">編集</a>
-                                        <form action="{{ route('org.animals.destroy', $animal->id) }}" method="POST" class="inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" onclick="return confirm('本当に削除しますか？')" class="hover:underline hover:text-red-500">
-                                                削除
-                                            </button>
-                                        </form>
+                                        <x-delete-animal-button :animal="$animal" />
                                     </div>
                                 </td>
                             </tr>      
@@ -90,20 +94,21 @@
                             編集
                         </a>
 
-                        <form action="{{ route('org.animals.destroy', $animal->id) }}" method="POST">
-                            @csrf
-                            @method('DELETE')
-
-                            <button onclick="return confirm('本当に削除しますか？')" class="hover:underline hover:text-red-500">
-                                削除
-                            </button>
-                        </form>
+                        <x-delete-animal-button :animal="$animal" class="" />
                     </div>
                 </div>
             @empty
-                <div class="text-center py-8">
-                    登録している動物はいません
-                </div>
+                <x-empty-animals>
+                    <x-slot:title>登録している動物は<span class="text-[#F5A04A]">まだいません</span></x-slot:title>
+                    新しい家族を待っている子を登録して、<br>
+                    素敵な出会いのきっかけをつくりましょう。
+                    <x-slot:action>
+                        <a href="{{ route('org.animals.create') }}"
+                            class="inline-block px-6 py-2 rounded-full bg-[#F56B01] text-white font-bold hover:opacity-90 transition">
+                            ＋ 新しい動物を登録
+                        </a>
+                    </x-slot:action>
+                </x-empty-animals>
             @endforelse
         </div>
 

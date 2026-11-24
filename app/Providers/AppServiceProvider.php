@@ -21,6 +21,21 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // ヘッダー：お知らせ（保護団体・ユーザーの最近の通知）
+        view()->composer('layouts.header', function ($view) {
+            $headerNotifications = collect();
+            $headerUnreadCount = 0;
+
+            $notifiable = Auth::guard('org')->user() ?? Auth::guard('web')->user();
+
+            if($notifiable) {
+                $headerNotifications = $notifiable->notifications()->latest()->take(5)->get();
+                $headerUnreadCount = $notifiable->unreadNotifications()->count();
+            }
+
+            $view->with(compact('headerNotifications', 'headerUnreadCount'));
+        });
+
         view()->composer('*', function ($view) {
             if(Auth::guard('org')->check()) {
                 $organizationId = Auth::guard('org')->id();

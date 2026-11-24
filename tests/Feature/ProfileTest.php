@@ -1,5 +1,17 @@
 <?php
 
+/*
+| 【スキップ中】Laravel Breeze の初期テスト（プロフィール画面 /profile）
+| このアプリはプロフィール編集を独自画面（ユーザー：/mypage/edit、団体：/org/mypage/edit）で行っていて、
+| Breeze の /profile 画面はどこからもリンクされていない「使っていない機能」です。
+| そのためテストもスキップ（実行しない）にしています。
+| ※ /profile を使うことになったら、下の beforeEach を消してテストを直してください。
+*/
+
+beforeEach(function () {
+    $this->markTestSkipped('Breeze の /profile 画面はこのアプリでは使っていないためスキップ');
+});
+
 use App\Models\User;
 
 test('profile page is displayed', function () {

@@ -21,3 +21,22 @@
         @apply bg-[#5293FF];
     }
 }
+/* ===== TOPページ デザイン ===== */
+@layer components {
+    /* max-w-7xl の main 内から画面幅いっぱいに広げる */
+    .full-bleed {
+        width: 100vw;
+        margin-left: calc(50% - 50vw);
+    }
+
+    /* ヒーロー画像の左端・下端をふんわり背景になじませる */
+    .hero-photo {
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22%);
+                mask-image: linear-gradient(to right, transparent 0%, #000 22%);
+    }
+}
+
+/* Alpine.js：初期表示でドロップダウンが一瞬見えるのを防ぐ */
+[x-cloak] {
+    display: none !important;
+}

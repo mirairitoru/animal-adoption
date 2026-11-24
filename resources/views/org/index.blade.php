@@ -1,6 +1,6 @@
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
     {{-- ダッシュボード --}}
-    <div class="rounded-2xl p-8 shadow-lg">
+    <div class="rounded-2xl p-8 shadow-lg bg-white">
         <h2 class="text-3xl font-bold text-center mb-10 text-blue-500">
             ダッシュボード
         </h2>
@@ -57,7 +57,7 @@
 
 
     {{-- 通知 --}}
-    <div class="rounded-2xl p-10 shadow-lg">
+    <div class="rounded-2xl p-10 shadow-lg bg-white">
         <h2 class="text-3xl font-bold text-center mb-10 text-[#F56B01]">
             最近の通知
         </h2>

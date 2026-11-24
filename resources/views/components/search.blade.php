@@ -5,7 +5,7 @@
         <div class="w-full md:w-56 flex items-center gap-4 shrink-0">
             <div class="w-16 h-16 rounded-full bg-blue-50 flex justify-center items-center">
                 <svg class="icon icon-search w-8 h-8 text-blue-400">
-                    <use href="icons.svg#icon-search"></use>
+                    <use href="/icons.svg#icon-search"></use>
                 </svg>
             </div>
             <p class="mr-4 text-xl">名前:</p>
@@ -48,18 +48,17 @@
             </div>
             <p class="mr-4 text-xl">年齢:</p>
         </div>
-        <div class="grid grid-cols-2 md:flex gap-4 md:gap-14">
-            @foreach ([
-                'growth' => '成長(0~1歳)',
-                'youth' => '青年(2~5歳)',
-                'adult' => '中年(6~9歳)',
-                'senior' => 'シニア(10歳以上)',
-            ] as $value => $label)
-
-            <label class="cursor-pointer">
-                <input type="radio" name="age" value="{{ $value }}" @checked(request('age', '')==$value)>
-                <span>{{ $label }}</span>
-            </label>     
+        @php
+            $selectedAge = request('age', [])
+        @endphp
+        <div class="flex flex-wrap gap-6 md:gap-8">
+            @foreach (['成長(0~1歳)','青年(2~5歳)','中年(6~9歳)','シニア(10歳以上)',] as $age)
+                <label class="cursor-pointer">
+                    <input type="checkbox" name="age[]" value="{{ $age }}" class="hidden peer flex-1" @checked(in_array($age, $selectedAge))>
+                    <span class="py-2 px-4 text-lg md:text-base border rounded-xl peer-checked:bg-orange-50 peer-checked:border-orange-400">
+                        {{ $age }}
+                    </span>
+                </label>     
             @endforeach
         </div>
     </div>
@@ -74,18 +73,17 @@
             </div>
             <p class="mr-4">性別:</p>
         </div>
-        <div class="flex flex-wrap gap-6 md:gap-28">
-            @foreach ([
-                'オス' => 'オス',
-                'メス' => 'メス',
-                'その他' => 'その他'
-            ] as $value => $label)
-
-            <label class="cursor-pointer">
-                <input type="radio" name="sex" value="{{ $value }}" @checked(request('sex', '')== $value)>
-                <span>{{ $label }}</span>
-            </label>
-                
+        @php
+            $selectedSex = request('sex', [])   
+        @endphp
+        <div class="flex flex-wrap gap-6 md:gap-8">
+            @foreach (['オス','メス', 'その他'] as $sex)
+                <label class="cursor-pointer">
+                    <input type="checkbox" name="sex[]" value="{{ $sex }}" class="hidden peer flex-1" @checked(in_array($sex, $selectedSex))>
+                    <span class="py-2 px-4 text-lg md:text-base border rounded-xl peer-checked:bg-pink-50 peer-checked:border-pink-400">
+                        {{ $sex }}
+                    </span>
+                </label>     
             @endforeach
         </div>
     </div>
@@ -115,12 +113,12 @@
         </div>
     </div>
 
-    <div class="flex flex-col sm:flex-row justify-center gap-4 mt-6">
+    <div class="flex flex-col sm:flex-row justify-center gap-4 md:gap-12 mt-6">
         {{-- 検索 --}}
         <button type="submit" class="w-full sm:w-auto rounded-3xl px-6 py-3 bg-[#5293FF] text-white">
             <div class="flex items-center justify-center gap-2">
                 <svg class="icon icon-search w-5 h-5 text-white">
-                    <use href="icons.svg#icon-search"></use>
+                    <use href="/icons.svg#icon-search"></use>
                 </svg>
                 検索する
             </div>

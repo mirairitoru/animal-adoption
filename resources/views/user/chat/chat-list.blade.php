@@ -2,7 +2,7 @@
     <div class="px-4">
         <div class="relative mb-4">
             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-text-gray-400">
-                <use href="icons.svg#icon-search"></use>
+                <use href="/icons.svg#icon-search"></use>
             </svg>
             <form method="GET" action="{{ route('user.chat.index') }}" class="relative">
                 <input type="text" name="q" value="{{ request('q') }}" placeholder="チャットを検索" class="w-full rounded-lg border border-gray-300 px-3 pl-10 pr-4

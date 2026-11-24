@@ -1,4 +1,4 @@
-<div class="bg-gradient-to-b from-blue-50 to-orange-100 p-6 rounded-lg shadow-md">
+<div class="bg-gradient-to-b from-blue-50 to-orange-100 p-6 rounded-lg shadow-md mt-6">
     <div class="bg-white border border-black p-6 rounded-lg">
         <h2 class="font-bold">保護団体情報</h2>
 

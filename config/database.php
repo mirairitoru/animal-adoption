@@ -97,6 +97,12 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // PgBouncer（トランザクションモード）経由の接続では、サーバー側のプリペアドステートメントが
+            // 別の接続に引き継がれず、トランザクションが壊れる（SQLSTATE 25P02）ことがあるため、
+            // DB_EMULATE_PREPARES=true のときは PHP 側でエミュレートする。（本番 fly.toml で有効化）
+            'options' => extension_loaded('pdo_pgsql') && filter_var(env('DB_EMULATE_PREPARES', false), FILTER_VALIDATE_BOOL)
+                ? [PDO::ATTR_EMULATE_PREPARES => true]
+                : [],
         ],
 
         'sqlsrv' => [

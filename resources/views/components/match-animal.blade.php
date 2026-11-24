@@ -1,6 +1,6 @@
 <button
     class="open-modal border bg-gray-200 px-3 py-1 w-full"
-
+    data-id="{{ $match->animal->id }}"
     data-animal_name="{{ $match->animal->animal_name }}"
     data-species="{{ $match->animal->species }}"
     data-age="{{ $match->animal->age_label }}{{ $match->animal->age_sub }}"
@@ -12,6 +12,7 @@
     data-comment="{{ $match->animal->comment }}"
     data-role="{{ Auth::guard('web')->check() ? 'user' : (Auth::guard('org')->check() ? 'organization' : 'guest')}}"
     data-favorited="{{ $match->animal->isFavorited ? 'true' : 'false' }}"
+    data-bookmarked="{{ $match->animal->isBookmarked ? 'true' : 'false' }}"
     data-images="{{ json_encode($match->animal->images->map(fn($img) => asset('storage/' .$img->path))) }}"
 >
     詳細情報

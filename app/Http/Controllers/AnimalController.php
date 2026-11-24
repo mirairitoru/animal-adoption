@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreAnimalRequest;
 use App\Http\Requests\UpdateAnimalRequest;
 use App\Models\Animal;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -32,26 +31,29 @@ class AnimalController extends Controller
         }
 
         // 種類
+        // 画面のチェックボックスは複数選べるので配列で届く（1つでも配列にそろえる）
         if($request->filled('species')) {
-            $query->where(
+            $query->whereIn(
                 'species',
-                $request->species
+                (array) $request->species
             );
         }
 
         // 年齢
+        // 画面のチェックボックスは複数選べるので配列で届く（1つでも配列にそろえる）
         if($request->filled('age')) {
-            $query->where(
+            $query->whereIn(
                 'age',
-                $request->age
+                (array) $request->age
             );
         }
 
         // 性別
+        // 画面のチェックボックスは複数選べるので配列で届く（1つでも配列にそろえる）
         if($request->filled('sex')) {
-            $query->where(
+            $query->whereIn(
                 'sex',
-                $request->sex
+                (array) $request->sex
             );
         }
         // 性格
@@ -68,7 +70,7 @@ class AnimalController extends Controller
         }
 
         $animals = $query
-            ->paginate(9)
+            ->paginate(16)
             ->withQueryString();
 
         $favoriteIds = [];
@@ -84,8 +86,19 @@ class AnimalController extends Controller
                 ->toArray();
         }
 
+        // お気に入り（ユーザー・「興味あり」とは別）
+        $bookmarkIds = [];
+
+        if(Auth::guard('web')->check()) {
+            $bookmarkIds = Auth::guard('web')->user()
+                ->bookmarks()
+                ->pluck('animal_id')
+                ->toArray();
+        }
+
         foreach($animals as $animal) {
             $animal->isFavorited = in_array($animal->id, $favoriteIds);
+            $animal->isBookmarked = in_array($animal->id, $bookmarkIds);
         }
 
         return view('index', compact('animals'));
@@ -129,6 +142,15 @@ class AnimalController extends Controller
     // 動物登録保存処理
     public function store(StoreAnimalRequest $request)
     {
+        // 画像枚数のチェックは、動物を保存する「前」に行う
+        $images = $request->filled('animalImages')
+            ? json_decode($request->animalImages, true)
+            : [];
+
+        if(count($images) > 5) {
+            return back()->withErrors(['animalImages' => '画像は最大5枚までです'])->withInput();
+        }
+
         $animal = Animal::create([
             'animal_name' => $request->animal_name,
             'species' => $request->species,
@@ -142,13 +164,7 @@ class AnimalController extends Controller
             'organization_id' => Auth::guard('org')->id(),
         ]);
 
-        if($request->filled('animalImages')) {
-
-            $images = json_decode($request->animalImages, true);
-
-            if(count($images) > 5) {
-                return back()->withErrors(['animalImages' => '画像は最大5枚までです']);
-            }
+        if($images) {
 
             foreach ($images as $index => $base64) {
                 $image = preg_replace('/^data:image\/\w+;base64,/', '', $base64);

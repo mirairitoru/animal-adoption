@@ -2,7 +2,7 @@
     <div class="px-4">
         <div class="relative mb-4">
             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-text-gray-400">
-                <use href="icons.svg#icon-search"></use>
+                <use href="/icons.svg#icon-search"></use>
             </svg>
             <form method="GET" action="{{ route('org.chat.index') }}" class="relative">
                 <input type="text" name="q" value="{{ request('q') }}" placeholder="チャットを検索" class="w-full rounded-lg border px-3
@@ -15,13 +15,13 @@
     {{-- チャット一覧 --}}
     <div class="max-h-[700px] overflow-y-auto px-4">
         @forelse ($matches as $match)
-            <a href="{{ route('org.chat.show', $match->id) }}" class="flex items-center gap-1 my-4 border hover:bg-orange-100 transition rounded relative">
+            <a href="{{ route('org.chat.show', $match->id) }}" class="flex items-center gap-3 my-4 border hover:bg-orange-100 hover:border-orange-300 transition rounded relative">
                 {{-- ユーザー画像 --}}
                 <div class="shrink-0 bg-gray-200">
                     @if($match->user->image)
                         <img src="{{ asset('storage/' .$match->user->image->path) }}" alt="画像" class="w-14 h-14 rounded object-cover">
                     @else
-                        <span class="w-14 h-14 flex items-center justify-center">
+                        <span class="w-16 h-16 flex items-center justify-center">
                             画像<br>なし
                         </span>
                     @endif

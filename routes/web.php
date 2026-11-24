@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AnimalController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\BookmarkController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\AdoptionMatchController;
 use App\Http\Controllers\HomeController;
@@ -18,12 +19,23 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+
+// フッターの案内ページ（ログイン不要）
+Route::view('/about', 'pages.about')->name('about');
+Route::view('/flow', 'pages.flow')->name('flow');
+Route::view('/faq', 'pages.faq')->name('faq');
 Route::get('/animals', [AnimalController::class, 'index'])
     ->middleware(['auth:web,org'])
     ->name('animals');
-Route::get('/animals/{id}', [AnimalController::class, 'show'])
-    ->middleware(['auth:web,org'])
-    ->name('animals.show');
+// Route::get('/animals/{id}', [AnimalController::class, 'show'])
+//     ->middleware(['auth:web,org'])
+//     ->name('animals.show');
+
+// 通知機能（保護団体・ユーザー共通：本人の通知かはコントローラーで確認）
+Route::middleware('auth:web,org')->group(function () {
+    Route::get('/notifications/{notification}', [NotificationController::class, 'show'])->name('notifications.show');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+});
 
 Route::middleware('auth:org')->group(function () {
     Route::post('org/logout', [OrgAuthController::class, 'logout'])->name('org.logout');
@@ -43,13 +55,11 @@ Route::middleware('auth:org')->group(function () {
     Route::get('/org/match', [AdoptionMatchController::class, 'matchIndex'])->name('org.match.index');
     Route::post('/org/match/{favorite}', [AdoptionMatchController::class, 'approve'])->name('org.match.approve');
     Route::patch('/match/{match}/status', [AdoptionMatchController::class, 'updateStatus'])->name('org.match.status.update');
-
+    // チャット(保護団体用)
     Route::get('/org/chat', [OrgChatController::class, 'index'])->name('org.chat.index');
     Route::get('/org/chat/{match}', [OrgChatController::class, 'show'])->name('org.chat.show');
     Route::post('/org/chat/{match}', [OrgChatController::class, 'store'])->name('org.chat.store');
 
-    Route::get('/notifications/{notification}', [NotificationController::class, 'show'])->name('notifications.show');
-    Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -61,6 +71,14 @@ Route::middleware('auth:web')->group(function () {
     Route::get('/mypage', [UserController::class, 'mypage'])->name('user.mypage');
     Route::get('/mypage/edit', [UserController::class, 'edit'])->name('mypage.edit');
     Route::post('/mypage/update', [UserController::class, 'update'])->name('mypage.update');
+
+    // お気に入り（「興味あり」とは別）
+    Route::get('/bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');
+    Route::post('/bookmarks/{animal}', [BookmarkController::class, 'store'])->name('bookmarks.store');
+    Route::delete('/bookmarks/{animal}', [BookmarkController::class, 'destroy'])->name('bookmarks.destroy');
+
+    // お知らせ（通知一覧）
+    Route::get('/mypage/notifications', [NotificationController::class, 'index'])->name('user.notifications.index');
 
     Route::post('/favorites/{animal}', [FavoriteController::class, 'store'])->name('favorites.store');
     Route::delete('/favorites/{id}', [FavoriteController::class, 'destroy'])->name('favorites.destroy');

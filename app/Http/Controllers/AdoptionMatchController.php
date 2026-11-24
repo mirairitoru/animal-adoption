@@ -8,7 +8,13 @@ use App\Models\Animal;
 use App\Models\Chat;
 use App\Models\Favorite;
 use App\Notifications\CompleteNotification;
+use App\Notifications\FavoriteNotification;
 use App\Notifications\MatchNotification;
+use App\Notifications\UserChatMessageNotification;
+use App\Notifications\UserCompleteNotification;
+use App\Notifications\UserFavoriteClosedNotification;
+use App\Notifications\UserMatchNotification;
+use App\Support\NotificationCleaner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -204,10 +210,21 @@ class AdoptionMatchController extends Controller
                 'adoption_status' => 'マッチ中',
             ]);
 
+            // 同じ動物に「興味あり」を送っていた他のユーザー（募集終了の通知用）
+            $closedFavorites = Favorite::with('user')
+                ->where('animal_id', $animal->id)
+                ->where('id', '!=', $favorite->id)
+                ->where('status', 'pending')
+                ->get();
+
+            // 返事待ちだった他の興味ありは「closed（マッチ成立により募集終了）」にする
+            // ※ ユーザーが自分で取り消した「cancelled」と区別するため。
+            //   マッチがキャンセルされたら closed だけを pending に戻す（destroy 参照）
             Favorite::where('animal_id', $animal->id)
                 ->where('id', '!=', $favorite->id)
+                ->where('status', 'pending')
                 ->update([
-                    'status' => 'cancelled',
+                    'status' => 'closed',
                 ]);
 
             $organization = $animal->organization;
@@ -218,6 +235,14 @@ class AdoptionMatchController extends Controller
                     $animal
                 )
             );
+
+            // ユーザーへのお知らせ：マッチ成立
+            $favorite->user->notify(new UserMatchNotification($match));
+
+            // ユーザーへのお知らせ：募集終了（他の方とマッチ）
+            foreach($closedFavorites as $closedFavorite) {
+                $closedFavorite->user->notify(new UserFavoriteClosedNotification($animal));
+            }
         });
 
         return back()->with('match_success', 'マッチ承認しました。');
@@ -246,12 +271,28 @@ class AdoptionMatchController extends Controller
 
                 $organization = $animal->organization;
 
+                // 同じユーザー×同じ動物の「マッチ成立」「譲渡完了」は1件にまとめる
+                // （マッチ成立の通知を譲渡完了の通知に置き換える。二重に完了にしても重複しない）
+                NotificationCleaner::delete(
+                    $organization,
+                    [MatchNotification::class, CompleteNotification::class],
+                    ['animal_id' => $animal->id, 'user_id' => $match->user_id]
+                );
+                NotificationCleaner::delete(
+                    $match->user,
+                    [UserMatchNotification::class, UserCompleteNotification::class],
+                    ['match_id' => $match->id]
+                );
+
                 $organization->notify(
                     new CompleteNotification(
                         $match->user,
                         $animal,
                     )
                 );
+
+                // ユーザーへのお知らせ：譲渡完了
+                $match->user->notify(new UserCompleteNotification($match));
             }
         }
 
@@ -264,29 +305,59 @@ class AdoptionMatchController extends Controller
 
         $animal = $match->animal;
 
-        $favorite = Favorite::where('user_id', $match->user_id)
-            ->where('animal_id', $match->animal_id)
-            ->latest()
-            ->first();
+        DB::transaction(function () use ($match, $animal) {
+            $favorite = Favorite::where('user_id', $match->user_id)
+                ->where('animal_id', $match->animal_id)
+                ->latest()
+                ->first();
 
-        if($favorite) {
-            $favorite->update([
-                'status' => 'cancelled',
+            if($favorite) {
+                $favorite->update([
+                    'status' => 'cancelled',
+                ]);
+            }
+
+            // キャンセルされたマッチに関するお知らせを削除する
+            // （残っているとリンク先のマッチ・チャットが無く 404 になるため）
+            NotificationCleaner::delete(
+                $animal->organization,
+                [FavoriteNotification::class, MatchNotification::class, CompleteNotification::class],
+                ['animal_id' => $animal->id, 'user_id' => $match->user_id]
+            );
+            NotificationCleaner::delete(
+                $match->user,
+                [UserMatchNotification::class, UserChatMessageNotification::class, UserCompleteNotification::class],
+                ['match_id' => $match->id]
+            );
+
+            $match->delete();
+
+            // マッチ成立で募集終了になっていた興味ありだけを返事待ちに戻す
+            // （ユーザーが自分で取り消した cancelled はそのまま）
+            $reopenedFavorites = Favorite::with('user')
+                ->where('animal_id', $animal->id)
+                ->where('status', 'closed')
+                ->where('user_id', '!=', $match->user_id)
+                ->get();
+
+            Favorite::whereKey($reopenedFavorites->pluck('id'))
+                ->update([
+                    'status' => 'pending',
+                ]);
+
+            // 募集が再開されたので「募集終了」のお知らせも削除する
+            foreach($reopenedFavorites as $reopened) {
+                NotificationCleaner::delete(
+                    $reopened->user,
+                    [UserFavoriteClosedNotification::class],
+                    ['animal_id' => $animal->id]
+                );
+            }
+
+            $animal->update([
+                'adoption_status' => '募集中',
             ]);
-        }
-
-        $match->delete();
-
-        Favorite::where('animal_id', $animal->id)
-            ->where('status', 'cancelled')
-            ->where('user_id', '!=', $match->user_id)
-            ->update([
-                'status' => 'pending',
-            ]);
-
-        $animal->update([
-            'adoption_status' => '募集中',
-        ]);
+        });
 
         return back()->with('success', 'マッチをキャンセルしました。');
     }

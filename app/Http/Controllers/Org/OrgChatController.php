@@ -8,6 +8,7 @@ use App\Models\AdoptionMatch;
 use App\Models\Chat;
 use App\Models\Message;
 use App\Models\MessageRead;
+use App\Notifications\UserChatMessageNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -152,6 +153,18 @@ class OrgChatController extends Controller
             'sender_id' => Auth::guard('org')->id(),
             'message' => $request->message,
         ]);
+
+        // ユーザーへのお知らせ：チャットメッセージ
+        // 同じチャットの未読のお知らせは最新の1件にまとめる
+        $user = $match->user;
+
+        $user->unreadNotifications()
+            ->where('type', UserChatMessageNotification::class)
+            ->get()
+            ->filter(fn ($notification) => ($notification->data['match_id'] ?? null) === $match->id)
+            ->each->delete();
+
+        $user->notify(new UserChatMessageNotification($match, $request->message));
 
         return redirect()->route('org.chat.show', $match);
     }
