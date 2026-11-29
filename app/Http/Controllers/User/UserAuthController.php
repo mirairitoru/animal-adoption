@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Http\Controllers\Concerns\ThrottlesLogins;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-use function PHPUnit\Framework\directoryExists;
-
 class UserAuthController extends Controller
 {
+    use ThrottlesLogins;
+
     public function login(Request $request)
     {
         $request->validate(
@@ -24,13 +25,18 @@ class UserAuthController extends Controller
             ]
         );
         
+        $this->ensureIsNotRateLimited($request, 'web');
+
         if (Auth::guard('web')->attempt([
             'email' => $request->email,
             'password' => $request->password,
         ])) {
+            $this->clearLoginAttempts($request, 'web');
             $request->session()->regenerate();
             return redirect()->intended(route('animals'));
         }
+        $this->hitLoginAttempt($request, 'web');
+
         return back()->withErrors([
             'email' => 'メールアドレスまたはパスワードが正しくありません',
             ])->withInput()->with('login_type', 'user');

@@ -56,6 +56,29 @@ test('興味あり管理で動物を選ぶと、興味ありを送ったユー�
         ->assertSee('きょうみさん');
 });
 
+test('興味あり管理で他の団体の動物IDを指定しても、その応募者は表示されない', function () {
+    $org = Organization::factory()->create();
+    // 自分の動物にも返事待ちがある（一覧画面そのものは開ける状態）
+    $mine = Animal::factory()->create(['organization_id' => $org->id]);
+    Favorite::factory()->create(['animal_id' => $mine->id]);
+
+    $others = Animal::factory()->create(); // 他の団体の動物
+    $applicant = User::factory()->create([
+        'nickname' => 'ヨソノオウボシャ',
+        'residence_area' => 'ヒミツノジュウショ',
+    ]);
+    Favorite::create(['user_id' => $applicant->id, 'animal_id' => $others->id, 'status' => 'pending']);
+
+    $response = $this->actingAs($org, 'org')
+        ->get(route('org.favorite.index', ['animal_id' => $others->id]))
+        ->assertOk()
+        ->assertDontSee('ヨソノオウボシャ')
+        ->assertDontSee('ヒミツノジュウショ');
+
+    expect($response->viewData('selectedAnimal'))->toBeNull();
+    expect($response->viewData('favoritedUsers'))->toBeEmpty();
+});
+
 test('マッチ管理で動物を選ぶと、進行状況（タイムライン）が表示される', function () {
     [$org, $animal, $user, $match, $chat] = createMatchWithChat();
     $chat->messages()->create(['sender_type' => 'organization', 'sender_id' => $org->id, 'message' => 'こんにちは']);

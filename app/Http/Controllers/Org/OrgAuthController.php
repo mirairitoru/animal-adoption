@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Org;
 
+use App\Http\Controllers\Concerns\ThrottlesLogins;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RegisterRequest;
 use App\Models\Organization;
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\Auth;
 
 class OrgAuthController extends Controller
 {
+    use ThrottlesLogins;
+
     public function login(Request $request)
     {
         $request->validate(
@@ -24,15 +27,20 @@ class OrgAuthController extends Controller
             ]
         );
 
+        $this->ensureIsNotRateLimited($request, 'org');
+
         if (Auth::guard('org')->attempt([
             'email' => $request->email,
             'password' => $request->password,
         ])) {
 
+            $this->clearLoginAttempts($request, 'org');
             $request->session()->regenerate();
 
             return redirect()->route('animals');
         }
+
+        $this->hitLoginAttempt($request, 'org');
 
         return back()->withErrors([
             'email' => 'メールアドレスまたはパスワードが正しくありません'

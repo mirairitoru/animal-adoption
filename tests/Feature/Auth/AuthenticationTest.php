@@ -80,3 +80,68 @@ test('保護団体はログアウトできる', function () {
 
     $this->assertGuest('org');
 });
+
+
+// ===== ログインの総当たり対策 =====
+// 同じメールアドレス＋IP で 5 回失敗すると、正しいパスワードでも 60 秒間ログインできない
+
+test('パスワードを5回間違えると、正しいパスワードでもしばらくログインできない', function (string $routeName, string $guard, string $model) {
+    $account = $model::factory()->create();
+
+    foreach (range(1, 5) as $_) {
+        $this->post(route($routeName), ['email' => $account->email, 'password' => 'wrong-password']);
+    }
+
+    $this->post(route($routeName), ['email' => $account->email, 'password' => 'password'])
+        ->assertSessionHasErrors('email');
+
+    expect(session('errors')->first('email'))->toContain('試行回数が多すぎます');
+    $this->assertGuest($guard);
+})->with([
+    'ユーザー' => ['user.login', 'web', User::class],
+    '保護団体' => ['org.login', 'org', Organization::class],
+]);
+
+test('時間がたてば、またログインできる', function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, 5) as $_) {
+        $this->post(route('user.login'), ['email' => $user->email, 'password' => 'wrong-password']);
+    }
+
+    $this->travel(61)->seconds();
+
+    $this->post(route('user.login'), ['email' => $user->email, 'password' => 'password']);
+
+    $this->assertAuthenticatedAs($user, 'web');
+});
+
+test('IPを変えても、同じメールアドレスへの失敗は20回までしかできない', function () {
+    $user = User::factory()->create();
+
+    // 4回ずつ IP を変えて合計20回失敗（IP ごとの上限 5 回には届かない）
+    foreach (range(1, 20) as $i) {
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.intdiv($i - 1, 4)])
+            ->post(route('user.login'), ['email' => $user->email, 'password' => 'wrong-password']);
+    }
+
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99'])
+        ->post(route('user.login'), ['email' => $user->email, 'password' => 'password'])
+        ->assertSessionHasErrors('email');
+
+    $this->assertGuest('web');
+});
+
+test('ユーザーの失敗回数は保護団体のログインには影響しない', function () {
+    $email = 'same@example.com';
+    User::factory()->create(['email' => $email]);
+    $org = Organization::factory()->create(['email' => $email]);
+
+    foreach (range(1, 5) as $_) {
+        $this->post(route('user.login'), ['email' => $email, 'password' => 'wrong-password']);
+    }
+
+    $this->post(route('org.login'), ['email' => $email, 'password' => 'password']);
+
+    $this->assertAuthenticatedAs($org, 'org');
+});

@@ -65,11 +65,14 @@ class AdoptionMatchController extends Controller
             ]);
         }
 
-        $selectedAnimal = Animal::with([
-            'images' => function($q) {
-                $q->orderBy('sort_order');
-            }
-        ])->find($request->animal_id);
+        // 自分の団体の動物だけ（他団体の応募者情報を見せない）
+        $selectedAnimal = Animal::where('organization_id', $orgUser->id)
+            ->with([
+                'images' => function($q) {
+                    $q->orderBy('sort_order');
+                }
+            ])
+            ->find($request->animal_id);
 
         $favoritedUsers = $selectedAnimal
             ? $selectedAnimal->favorites()

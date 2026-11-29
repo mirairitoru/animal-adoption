@@ -20,6 +20,7 @@ use App\Http\Requests\StoreAnimalRequest;
 use App\Http\Requests\UpdateMatchStatusRequest;
 use App\Http\Requests\UpdateOrganizationProfileRequest;
 use App\Http\Requests\UpdateUserProfileRequest;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 
@@ -57,12 +58,24 @@ test('会員登録：パスワードは8文字以上(保護団体用)', function
     expect(validationFails($base + ['password' => '12345678', 'password_confirmation' => '12345678'], $rules))->toBeFalse();
 });
 
-test('会員登録：登録済みのメールアドレスは使えない', function () {
+test('会員登録：登録済みのメールアドレスは使えない(ユーザー用)', function () {
     User::factory()->create(['email' => 'used@example.com']);
     $rules = RegisterRequest::create('/register', 'POST', ['role' => 'user'])->rules();
 
     $fails = validationFails([
         'user_name' => '山田', 'nickname' => 'やま', 'email' => 'used@example.com',
+        'password' => 'password', 'password_confirmation' => 'password',
+    ], $rules);
+
+    expect($fails)->toBeTrue();
+});
+
+test('会員登録：登録済みのメールアドレスは使えない(保護団体用)', function () {
+    Organization::factory()->create(['email' => 'org@example.com']);
+    $rules = RegisterRequest::create('/register', 'POST', ['role' => 'organization'])->rules();
+
+    $fails = validationFails([
+        'org_name' => '鈴木', 'nickname' => 'すず', 'email' => 'org@example.com',
         'password' => 'password', 'password_confirmation' => 'password',
     ], $rules);
 
