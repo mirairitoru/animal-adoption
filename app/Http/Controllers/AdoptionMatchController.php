@@ -186,6 +186,12 @@ class AdoptionMatchController extends Controller
             403
         );
 
+        // 【修正2】返事待ち（pending）の興味ありだけを承認できるようにする
+        // （団体が古い画面を開いたままでも、ユーザーが取り消した興味ありを承認できないようにするため）
+        if($favorite->status !== 'pending') {
+            return back()->with('error', 'この興味ありは取り消し済み、または処理済みのため承認できません。');
+        }
+
         DB::transaction(function () use($favorite) {
 
             $animal = $favorite->animal;
@@ -297,6 +303,12 @@ class AdoptionMatchController extends Controller
                 // ユーザーへのお知らせ：譲渡完了
                 $match->user->notify(new UserCompleteNotification($match));
             }
+        } else {
+            // 【修正3】「譲渡準備中」に戻したときは、動物も「マッチ中」に戻す
+            // （マッチだけが戻り、動物が「譲渡完了」のまま残るのを防ぐため）
+            $match->animal->update([
+                'adoption_status' => 'マッチ中',
+            ]);
         }
 
         return back()->with('success', '進行管理ステータスを更新しました。');
@@ -305,6 +317,12 @@ class AdoptionMatchController extends Controller
     public function destroy(AdoptionMatch $match)
     {
         abort_unless($match->user_id === Auth::id(),403);
+
+        // 【修正1】譲渡完了後のマッチはキャンセルできないようにする
+        // （画面のボタンは非表示だが、直接リクエストを送られると譲渡済みの動物が「募集中」に戻ってしまうため）
+        if($match->status === '譲渡完了') {
+            return back()->with('error', '譲渡が完了しているため、マッチをキャンセルできません。');
+        }
 
         $animal = $match->animal;
 

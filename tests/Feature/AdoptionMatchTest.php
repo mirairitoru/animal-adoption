@@ -158,6 +158,20 @@ test('すでにマッチしている動物は、二重に承認できない', fu
     expect(AdoptionMatch::count())->toBe(1);
 });
 
+test('返事待ち(pending)ではない興味ありは承認できない', function (string $status) {
+    $org = Organization::factory()->create();
+    $animal = Animal::factory()->create(['organization_id' => $org->id]);
+    $favorite = Favorite::factory()->create(['animal_id' => $animal->id, 'status' => $status]);
+
+    $this->actingAs($org, 'org')
+        ->post(route('org.match.approve', $favorite))
+        ->assertSessionHas('error');
+
+    expect(AdoptionMatch::count())->toBe(0);
+    expect($favorite->fresh()->status)->toBe($status);
+    expect($animal->fresh()->adoption_status)->toBe('募集中');
+})->with(['cancelled', 'closed']);
+
 // ===== 進行状況の変更（updateStatus） =====
 
 test('「譲渡完了」にすると、マッチと動物の両方が「譲渡完了」になる', function () {
@@ -169,6 +183,18 @@ test('「譲渡完了」にすると、マッチと動物の両方が「譲渡�
 
     expect($match->fresh()->status)->toBe('譲渡完了');
     expect($animal->fresh()->adoption_status)->toBe('譲渡完了');
+});
+
+test('「譲渡完了」から「譲渡準備中」に戻すと、動物も「マッチ中」に戻る', function () {
+    [$org, $animal, $user, $match] = createMatchWithChat(['adoption_status' => '譲渡完了']);
+    $match->update(['status' => '譲渡完了']);
+
+    $this->actingAs($org, 'org')
+        ->patch(route('org.match.status.update', $match), ['status' => '譲渡準備中'])
+        ->assertSessionHas('success');
+
+    expect($match->fresh()->status)->toBe('譲渡準備中');
+    expect($animal->fresh()->adoption_status)->toBe('マッチ中');
 });
 
 test('決められたステータス以外には変更できない', function () {
@@ -225,6 +251,19 @@ test('マッチがキャンセルされても、ユーザーが自分で取り�
     $this->actingAs($user, 'web')->delete(route('matches.destroy', $match));
 
     expect($selfCancelled->fresh()->status)->toBe('cancelled');
+});
+
+test('譲渡完了後のマッチはキャンセルできない', function () {
+    [$org, $animal, $user, $match] = createMatchWithChat(['adoption_status' => '譲渡完了']);
+    $match->update(['status' => '譲渡完了']);
+
+    $this->actingAs($user, 'web')
+        ->delete(route('matches.destroy', $match))
+        ->assertSessionHas('error');
+
+    $this->assertModelExists($match);
+    expect($animal->fresh()->adoption_status)->toBe('譲渡完了');
+    expect($user->favorites()->first()->status)->toBe('matched');
 });
 
 test('他のユーザーのマッチはキャンセルできない', function () {
