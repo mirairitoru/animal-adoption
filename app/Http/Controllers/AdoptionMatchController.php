@@ -27,18 +27,13 @@ class AdoptionMatchController extends Controller
 
         abort_unless($orgUser, 403);
 
-        $animals = Animal::where(
-            'organization_id',
-            $orgUser->id
-        )
+        $animals = Animal::where('organization_id',$orgUser->id)
         ->where('adoption_status', '募集中')
-        ->with([
-            'images' => function($q) {
+        ->with(['images' => function($q) {
                 $q->orderBy('sort_order');
             }
         ])
-        ->withCount([
-            'favorites as favorites_count' => function($query) {
+        ->withCount(['favorites as favorites_count' => function($query) {
                 $query->where('status', 'pending');
             }
         ])
@@ -56,7 +51,10 @@ class AdoptionMatchController extends Controller
             ]);
         }
 
-        if(!$request->animal_id) {
+        // 【修正6】数字以外の animal_id（例：abc）で500エラーにならないよう、整数に変換する（数字以外は0＝未選択扱い）
+        $animalId = $request->integer('animal_id');
+
+        if(!$animalId) {
             return view('org.favorite.index', [
                 'animals' => $animals,
                 'selectedAnimal' => null,
@@ -72,7 +70,7 @@ class AdoptionMatchController extends Controller
                     $q->orderBy('sort_order');
                 }
             ])
-            ->find($request->animal_id);
+            ->find($animalId);
 
         $favoritedUsers = $selectedAnimal
             ? $selectedAnimal->favorites()
@@ -80,7 +78,10 @@ class AdoptionMatchController extends Controller
                 ->with([
                     'user.image'
                 ])
+                // 【修正4】2ページ目のリンクにも animal_id を引き継ぐ（並び順も申請が古い順に固定）
+                ->oldest('id')
                 ->paginate(3)
+                ->withQueryString()
             : collect();
         
         return view('org.favorite.index', compact(
@@ -92,7 +93,7 @@ class AdoptionMatchController extends Controller
 
     public function matchIndex(Request $request)
     {
-        /** @var \App\Models\User $user */
+        /** @var \App\Models\Organization $orgUser */
         $orgUser = Auth::guard('org')->user();
 
         abort_unless($orgUser, 403);
@@ -117,7 +118,10 @@ class AdoptionMatchController extends Controller
             ]);
         }
 
-        if(!$request->animal_id) {
+        // 【修正6】数字以外の animal_id（例：abc）で500エラーにならないよう、整数に変換する（数字以外は0＝未選択扱い）
+        $animalId = $request->integer('animal_id');
+
+        if(!$animalId) {
             return view('org.match.index', [
                 'animals' => $animals,
                 'selectedAnimal' => null,
@@ -134,7 +138,7 @@ class AdoptionMatchController extends Controller
                     $q->orderBy('sort_order');
                 }
             ])
-            ->find($request->animal_id);
+            ->find($animalId);
 
         $matchedUsers = $selectedAnimal?->matche ?? collect();
 
@@ -186,15 +190,18 @@ class AdoptionMatchController extends Controller
             403
         );
 
-        // 【修正2】返事待ち（pending）の興味ありだけを承認できるようにする
-        // （団体が古い画面を開いたままでも、ユーザーが取り消した興味ありを承認できないようにするため）
-        if($favorite->status !== 'pending') {
-            return back()->with('error', 'この興味ありは取り消し済み、または処理済みのため承認できません。');
-        }
+        $approved = DB::transaction(function () use($favorite) {
 
-        DB::transaction(function () use($favorite) {
+            // 【修正7】同時に承認されても1匹に2人がマッチしないよう、動物と興味ありの行をロックして最新の状態を読み直す
+            // （後から来た承認は、先の承認が終わるまでここで待つ）
+            $animal = Animal::lockForUpdate()->findOrFail($favorite->animal_id);
+            $favorite = Favorite::lockForUpdate()->findOrFail($favorite->id);
 
-            $animal = $favorite->animal;
+            // 【修正2】返事待ち（pending）の興味ありだけを承認できるようにする
+            // （団体が古い画面を開いたままでも、ユーザーが取り消した興味ありを承認できないようにするため）
+            if($favorite->status !== 'pending') {
+                return false;
+            }
 
             if($animal->matche()->exists()) {
                 abort(400, '既にマッチ済みです');
@@ -252,7 +259,13 @@ class AdoptionMatchController extends Controller
             foreach($closedFavorites as $closedFavorite) {
                 $closedFavorite->user->notify(new UserFavoriteClosedNotification($animal));
             }
+
+            return true;
         });
+
+        if(!$approved) {
+            return back()->with('error', 'この興味ありは取り消し済み、または処理済みのため承認できません。');
+        }
 
         return back()->with('match_success', 'マッチ承認しました。');
     }
@@ -265,50 +278,62 @@ class AdoptionMatchController extends Controller
             403
         );
 
-        $match->update([
-            'status' => $request->validated('status'),
-        ]);
+        // 【修正8】途中で失敗したとき、マッチだけが更新されて動物とずれないよう、まとめて1つの処理にする
+        $updated = DB::transaction(function () use ($request, $match) {
 
-        if($request->status === '譲渡完了') {
+            // 【修正3】一度「譲渡完了」にしたマッチは「譲渡準備中」に戻せないようにする
+            // （画面では選べないが、古い画面や直接のリクエストから送られた場合もここで防ぐ。最新の状態で判定するためロックして読み直す）
+            $match = AdoptionMatch::lockForUpdate()->findOrFail($match->id);
 
-            $animal = $match->animal;
-
-            if($animal) {
-                $animal->update([
-                    'adoption_status' => '譲渡完了'
-                ]);
-
-                $organization = $animal->organization;
-
-                // 同じユーザー×同じ動物の「マッチ成立」「譲渡完了」は1件にまとめる
-                // （マッチ成立の通知を譲渡完了の通知に置き換える。二重に完了にしても重複しない）
-                NotificationCleaner::delete(
-                    $organization,
-                    [MatchNotification::class, CompleteNotification::class],
-                    ['animal_id' => $animal->id, 'user_id' => $match->user_id]
-                );
-                NotificationCleaner::delete(
-                    $match->user,
-                    [UserMatchNotification::class, UserCompleteNotification::class],
-                    ['match_id' => $match->id]
-                );
-
-                $organization->notify(
-                    new CompleteNotification(
-                        $match->user,
-                        $animal,
-                    )
-                );
-
-                // ユーザーへのお知らせ：譲渡完了
-                $match->user->notify(new UserCompleteNotification($match));
+            if($match->status === '譲渡完了' && $request->validated('status') !== '譲渡完了') {
+                return false;
             }
-        } else {
-            // 【修正3】「譲渡準備中」に戻したときは、動物も「マッチ中」に戻す
-            // （マッチだけが戻り、動物が「譲渡完了」のまま残るのを防ぐため）
-            $match->animal->update([
-                'adoption_status' => 'マッチ中',
+
+            $match->update([
+                'status' => $request->validated('status'),
             ]);
+
+            if($request->status === '譲渡完了') {
+
+                $animal = $match->animal;
+
+                if($animal) {
+                    $animal->update([
+                        'adoption_status' => '譲渡完了'
+                    ]);
+
+                    $organization = $animal->organization;
+
+                    // 同じユーザー×同じ動物の「マッチ成立」「譲渡完了」は1件にまとめる
+                    // （マッチ成立の通知を譲渡完了の通知に置き換える。二重に完了にしても重複しない）
+                    NotificationCleaner::delete(
+                        $organization,
+                        [MatchNotification::class, CompleteNotification::class],
+                        ['animal_id' => $animal->id, 'user_id' => $match->user_id]
+                    );
+                    NotificationCleaner::delete(
+                        $match->user,
+                        [UserMatchNotification::class, UserCompleteNotification::class],
+                        ['match_id' => $match->id]
+                    );
+
+                    $organization->notify(
+                        new CompleteNotification(
+                            $match->user,
+                            $animal,
+                        )
+                    );
+
+                    // ユーザーへのお知らせ：譲渡完了
+                    $match->user->notify(new UserCompleteNotification($match));
+                }
+            }
+
+            return true;
+        });
+
+        if(!$updated) {
+            return back()->with('error', '譲渡完了後は、譲渡準備中に戻せません。');
         }
 
         return back()->with('success', '進行管理ステータスを更新しました。');

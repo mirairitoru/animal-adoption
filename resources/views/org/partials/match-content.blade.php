@@ -71,7 +71,19 @@
                 <div class="w-full md:w-auto space-y-2">
                     <h2 class="md:text-center ml-6 font-bold">進行管理</h2>
                     <div class="md:ml-6 mt-2">
-                        <form method="POST" action="{{ route('org.match.status.update', $match->id) }}" class="space-y-1">
+                        {{-- 【修正9】「譲渡完了」を選んで保存するときだけ、確認ポップアップ（layouts/partials/confirm-dialog）を開く --}}
+                        {{-- （譲渡完了は取り消せないため。確定ボタンが押されたらフォームが送信される） --}}
+                        <form method="POST" action="{{ route('org.match.status.update', $match->id) }}" class="space-y-1"
+                            x-data
+                            @submit="if(new FormData($el).get('status') === '譲渡完了') {
+                                $event.preventDefault();
+                                $dispatch('confirm-action', {
+                                    form: $el,
+                                    message: @js('「' . $match->animal->animal_name . '」を譲渡完了にしますか？'),
+                                    note: @js('一度譲渡完了にすると、譲渡準備中には戻せません。'),
+                                    confirmText: @js('譲渡完了にする'),
+                                });
+                            }">
                             @csrf
                             @method('PATCH')
                             <label class="flex items-center gap-2">
@@ -80,6 +92,8 @@
                                     name="status"
                                     value="譲渡準備中"
                                     {{ $match->status === '譲渡準備中' || !$match->status ? 'checked' : '' }}
+                                    {{-- 【修正3】譲渡完了後は準備中に戻せないため、選べないようにする --}}
+                                    @disabled($match->status === '譲渡完了')
                                 >
                                 <span>譲渡準備中</span>
                             </label>
@@ -92,9 +106,12 @@
                                 >
                                 <span>譲渡完了</span>
                             </label>
-                            <button type="submit" class="border bg-green-700 border-green-700 text-white rounded w-full">
-                                保存
-                            </button>
+                            {{-- 【修正3】譲渡完了後は変更できないため、保存ボタンを表示しない --}}
+                            @if($match->status !== '譲渡完了')
+                                <button type="submit" class="border bg-green-700 border-green-700 text-white rounded w-full">
+                                    保存
+                                </button>
+                            @endif
                         </form>
                     </div>
                 </div>

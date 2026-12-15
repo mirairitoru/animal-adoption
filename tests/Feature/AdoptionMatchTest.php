@@ -24,6 +24,8 @@ use App\Models\Chat;
 use App\Models\Favorite;
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Support\Facades\Event;
 
 // ===== 興味あり管理・マッチ管理の画面 =====
 
@@ -91,6 +93,32 @@ test('マッチ管理で動物を選ぶと、進行状況（タイムライン�
         ->toContain('マッチが成立しました')
         ->toContain('保護団体がチャットを送信しました');
 });
+
+test('興味あり管理の2ページ目のリンクにも、選んだ動物のIDが引き継がれる', function () {
+    $org = Organization::factory()->create();
+    $animal = Animal::factory()->create(['organization_id' => $org->id]);
+    $favorites = Favorite::factory()->count(4)->create(['animal_id' => $animal->id]);
+
+    $page1 = $this->actingAs($org, 'org')
+        ->get(route('org.favorite.index', ['animal_id' => $animal->id]))
+        ->viewData('favoritedUsers');
+
+    // 1ページ目に表示されたリンクをそのまま開くと、4人目の応募者が表示される
+    $page2 = $this->get($page1->nextPageUrl())->assertOk()->viewData('favoritedUsers');
+
+    expect($page2->pluck('id')->all())->toBe([$favorites->last()->id]);
+});
+
+test('動物IDが数字でなくてもエラーにならず、未選択として表示される', function (string $routeName) {
+    [$org] = createMatchWithChat();
+    $waiting = Animal::factory()->create(['organization_id' => $org->id]);
+    Favorite::factory()->create(['animal_id' => $waiting->id]);
+
+    $this->actingAs($org, 'org')
+        ->get(route($routeName, ['animal_id' => 'abc']))
+        ->assertOk()
+        ->assertSee('動物を選択してください');
+})->with(['org.favorite.index', 'org.match.index']);
 
 // ===== 承認（approve） =====
 
@@ -185,16 +213,56 @@ test('「譲渡完了」にすると、マッチと動物の両方が「譲渡�
     expect($animal->fresh()->adoption_status)->toBe('譲渡完了');
 });
 
-test('「譲渡完了」から「譲渡準備中」に戻すと、動物も「マッチ中」に戻る', function () {
+test('一度「譲渡完了」にしたら「譲渡準備中」には戻せない', function () {
     [$org, $animal, $user, $match] = createMatchWithChat(['adoption_status' => '譲渡完了']);
     $match->update(['status' => '譲渡完了']);
 
     $this->actingAs($org, 'org')
         ->patch(route('org.match.status.update', $match), ['status' => '譲渡準備中'])
-        ->assertSessionHas('success');
+        ->assertSessionHas('error', '譲渡完了後は、譲渡準備中に戻せません。');
+
+    expect($match->fresh()->status)->toBe('譲渡完了');
+    expect($animal->fresh()->adoption_status)->toBe('譲渡完了');
+});
+
+test('進行管理の保存ボタンは、譲渡準備中のときだけ表示される', function () {
+    [$org, $animal, $user, $match] = createMatchWithChat();
+    // マッチ中の動物が他にもいる（譲渡完了後も画面を開ける状態）
+    Animal::factory()->create(['organization_id' => $org->id, 'adoption_status' => 'マッチ中']);
+    $url = route('org.match.index', ['animal_id' => $animal->id]);
+
+    $this->actingAs($org, 'org')->get($url)->assertOk()->assertSee('保存');
+
+    $match->update(['status' => '譲渡完了']);
+    $animal->update(['adoption_status' => '譲渡完了']);
+
+    $this->get($url)->assertOk()->assertSee('進行管理')->assertDontSee('保存');
+});
+
+test('譲渡完了の処理が途中で失敗したら、マッチも動物も元の状態のまま', function () {
+    [$org, $animal, $user, $match] = createMatchWithChat();
+    // お知らせを送る直前でわざとエラーを起こす
+    Event::listen(NotificationSending::class, fn () => throw new RuntimeException('送信失敗'));
+
+    $this->actingAs($org, 'org')
+        ->patch(route('org.match.status.update', $match), ['status' => '譲渡完了'])
+        ->assertStatus(500);
 
     expect($match->fresh()->status)->toBe('譲渡準備中');
     expect($animal->fresh()->adoption_status)->toBe('マッチ中');
+});
+
+test('譲渡完了を保存する前の確認ポップアップの文言が、画面に用意されている', function () {
+    [$org, $animal] = createMatchWithChat(['animal_name' => 'タマ']);
+
+    $html = $this->actingAs($org, 'org')
+        ->get(route('org.match.index', ['animal_id' => $animal->id]))
+        ->assertOk()
+        ->getContent();
+
+    // @js() は日本語を \uXXXX の形に変換することがあるため、変換後の文字で比べる
+    expect($html)->toContain((string) Illuminate\Support\Js::from('「タマ」を譲渡完了にしますか？'));
+    expect($html)->toContain((string) Illuminate\Support\Js::from('一度譲渡完了にすると、譲渡準備中には戻せません。'));
 });
 
 test('決められたステータス以外には変更できない', function () {
