@@ -1,15 +1,5 @@
 <?php
 
-/*
-|--------------------------------------------------------------------------
-| プロフィール編集のテスト（ユーザー：/mypage/edit、保護団体：/org/mypage/edit）
-|--------------------------------------------------------------------------
-| UserController@update と OrganizationController@update を確かめます。
-|
-| ※ ProfileTest.php（Breeze の /profile）は使っていない画面なのでスキップ中です。
-|   このアプリで実際に使っているプロフィール編集はこちらでテストします。
-*/
-
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;

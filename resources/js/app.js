@@ -409,11 +409,11 @@ document.addEventListener('DOMContentLoaded', function() {
             try {
 
                 const canvas = cropper.getCroppedCanvas({
-                    width: 3000,
-                    height: Math.floor(3000 * 9 / 16),
+                    width: 1600,
+                    height: Math.floor(1600 * 9 / 16),
                 });
 
-                const base64 = canvas.toDataURL('image/jpeg',1.0);
+                const base64 = canvas.toDataURL('image/jpeg', 0.85);
 
                 preview.src = base64;
                 hiddenInput.value = base64;
@@ -554,11 +554,11 @@ document.addEventListener('DOMContentLoaded', function() {
             if(!userCropper) return;
             try{
                 const canvas = userCropper.getCroppedCanvas({
-                    width: 3000,
-                    height: 3000,
+                    width: 1600,
+                    height: 1600,
                 });
 
-                const base64 = canvas.toDataURL('image/jpeg', 1.0);
+                const base64 = canvas.toDataURL('image/jpeg', 0.85);
 
                 window.userImage = base64;
 
@@ -778,11 +778,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
             try{
                 const canvas = animalCropper.getCroppedCanvas({
-                    width: 3000,
-                    height: 3000,
+                    width: 1600,
+                    height: 1600,
                 });
 
-                const base64 = canvas.toDataURL('image/jpeg', 1.0);
+                const base64 = canvas.toDataURL('image/jpeg', 0.85);
 
                 window.animalImages.push(base64);
 
