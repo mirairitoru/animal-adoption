@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreAnimalRequest;
 use App\Http\Requests\UpdateAnimalRequest;
 use App\Models\Animal;
+use App\Support\Base64Image;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -60,8 +61,8 @@ class AnimalController extends Controller
         if($request->filled('personality')) {
             $query->where(function($q)
             use ($request) {
-                foreach($request->personality as $personality) {
-                    $q->orwhereJsonContains(
+                foreach((array)$request->personality as $personality) {
+                    $q->orWhereJsonContains(
                         'personality',
                         $personality
                     );
@@ -75,6 +76,9 @@ class AnimalController extends Controller
 
         $favoriteIds = [];
 
+        // お気に入り（ユーザー・「興味あり」とは別）
+        $bookmarkIds = [];
+
         if(Auth::guard('web')->check()) {
 
             /** @var \App\Models\User $user */
@@ -84,14 +88,8 @@ class AnimalController extends Controller
                 ->whereIn('status', ['pending', 'matched'])
                 ->pluck('animal_id')
                 ->toArray();
-        }
 
-        // お気に入り（ユーザー・「興味あり」とは別）
-        $bookmarkIds = [];
-
-        if(Auth::guard('web')->check()) {
-            $bookmarkIds = Auth::guard('web')->user()
-                ->bookmarks()
+            $bookmarkIds = $user->bookmarks()
                 ->pluck('animal_id')
                 ->toArray();
         }
@@ -102,15 +100,6 @@ class AnimalController extends Controller
         }
 
         return view('index', compact('animals'));
-    }
-
-    // 動物詳細画面
-    public function show(int $id)
-    {
-        $animal = Animal::with('organization')
-            ->where('adoption_status', '募集中')
-            ->findOrFail($id);
-        return view('animals.show', compact('animal'));
     }
 
     // 動物登録画面
@@ -124,7 +113,7 @@ class AnimalController extends Controller
     {
         abort_unless($animal->organization_id === Auth::guard('org')->id(), 403);
 
-        if($animal->matche()->whereIn('status', ['譲渡完了'])->exists()) {
+        if($animal->matche()->where('status', '譲渡完了')->exists()) {
             return redirect()
                 ->route('org.mypage')
                 ->with('error', '譲渡完了のため編集できません');
@@ -142,10 +131,18 @@ class AnimalController extends Controller
     // 動物登録保存処理
     public function store(StoreAnimalRequest $request)
     {
-        // 画像枚数のチェックは、動物を保存する「前」に行う
+        // 画像のチェック（中身・サイズ・枚数）は、動物を保存する「前」に行う
         $images = $request->filled('animalImages')
             ? json_decode($request->animalImages, true)
             : [];
+
+        $newImages = is_array($images) ? $this->decodeNewImages($images) : null;
+
+        if($newImages === null) {
+            return back()
+                ->withErrors(['animalImages' => Base64Image::ERROR_MESSAGE])
+                ->withInput($request->except('animalImages'));
+        }
 
         if(count($images) > 5) {
             return back()->withErrors(['animalImages' => '画像は最大5枚までです'])->withInput();
@@ -164,21 +161,15 @@ class AnimalController extends Controller
             'organization_id' => Auth::guard('org')->id(),
         ]);
 
-        if($images) {
+        foreach ($newImages as $index => $binary) {
+            $path = 'animals/' .uniqid() . '.jpg';
 
-            foreach ($images as $index => $base64) {
-                $image = preg_replace('/^data:image\/\w+;base64,/', '', $base64);
-                $image = str_replace(' ', '+', $image);
+            Storage::disk('public')->put($path, $binary);
 
-                $path = 'animals/' .uniqid() . '.jpg';
-
-                Storage::disk('public')->put($path, base64_decode($image));
-
-                $animal->images()->create([
-                    'path' => $path,
-                    'sort_order' => $index,
-                ]);
-            }
+            $animal->images()->create([
+                'path' => $path,
+                'sort_order' => $index,
+            ]);
         }
 
         return redirect()->route('org.mypage');
@@ -186,6 +177,30 @@ class AnimalController extends Controller
 
     public function update(UpdateAnimalRequest $request, Animal $animal)
     {
+        // 譲渡完了の動物は、直接リクエストされても更新させない
+        if($animal->matche()->where('status', '譲渡完了')->exists()) {
+            return redirect()
+                ->route('org.mypage')
+                ->with('error', '譲渡完了のため編集できません');
+        }
+
+        // 画像のチェック（中身・サイズ・枚数）は、動物を更新する「前」に行う
+        $images = $request->filled('animalImages')
+            ? json_decode($request->animalImages, true)
+            : [];
+
+        $newImages = is_array($images) ? $this->decodeNewImages($images) : null;
+
+        if($newImages === null) {
+            return back()
+                ->withErrors(['animalImages' => Base64Image::ERROR_MESSAGE])
+                ->withInput($request->except('animalImages'));
+        }
+
+        if(count($images) > 5) {
+            return back()->withErrors(['animalImages' => '画像は最大5枚までです'])->withInput();
+        }
+
         $animal->update([
             'animal_name' => $request->animal_name,
             'species' => $request->species,
@@ -196,15 +211,7 @@ class AnimalController extends Controller
             'comment' => $request->comment,
         ]);
 
-        if ($request->filled('animalImages')) {
-
-            $images = json_decode($request->animalImages, true);
-
-            if(count($images) > 5) {
-                return back()->withErrors([
-                    'animalImages' => '画像は最大5枚までです'
-                ]);
-            }
+        if($images) {
 
             foreach ($images as $index => $imageData) {
 
@@ -226,20 +233,12 @@ class AnimalController extends Controller
                     continue;
                 }
 
-                // 新規base64画像
-                $image = preg_replace(
-                    '/^data:image\/\w+;base64,/',
-                    '',
-                    $imageData
-                );
-
-                $image = str_replace(' ', '+', $image);
-
+                // 新規base64画像（確認済みの中身を保存する）
                 $path = 'animals/' . uniqid() . '.jpg';
 
                 Storage::disk('public')->put(
                     $path,
-                    base64_decode($image)
+                    $newImages[$index]
                 );
 
                 $animal->images()->create([
@@ -277,8 +276,36 @@ class AnimalController extends Controller
             );
         }
 
+        foreach($animal->images as $img) {
+            Storage::disk('public')->delete($img->path);
+            $img->delete();
+        }
         $animal->delete();
 
         return redirect()->route('org.mypage')->with('success', '削除しました');
+    }
+
+    // 新しく送られた base64 画像の中身とサイズを確認し、[並び順 => 画像の中身] を返す
+    // 1枚でも画像として正しくなければ null を返す
+    private function decodeNewImages(array $images): ?array
+    {
+        $decoded = [];
+
+        foreach($images as $index => $imageData) {
+            // 登録済みの画像（URL）は、並び順の更新だけなので確認しない
+            if(is_string($imageData) && str_starts_with($imageData, asset('storage/'))) {
+                continue;
+            }
+
+            $binary = Base64Image::decode($imageData);
+
+            if($binary === null) {
+                return null;
+            }
+
+            $decoded[$index] = $binary;
+        }
+
+        return $decoded;
     }
 }

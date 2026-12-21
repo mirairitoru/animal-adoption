@@ -151,7 +151,7 @@ class AdoptionMatchController extends Controller
                     'text' => 'マッチが成立しました',
                 ];
 
-                foreach($match->chat->messages as $message) {
+                foreach($match->chat?->messages ?? collect() as $message) {
                     $timelines[] = [
                         'date' => $message->created_at,
                         'text' => $message->sender_type === 'user'
@@ -343,15 +343,18 @@ class AdoptionMatchController extends Controller
     {
         abort_unless($match->user_id === Auth::id(),403);
 
-        // 【修正1】譲渡完了後のマッチはキャンセルできないようにする
-        // （画面のボタンは非表示だが、直接リクエストを送られると譲渡済みの動物が「募集中」に戻ってしまうため）
-        if($match->status === '譲渡完了') {
-            return back()->with('error', '譲渡が完了しているため、マッチをキャンセルできません。');
-        }
-
         $animal = $match->animal;
 
-        DB::transaction(function () use ($match, $animal) {
+        $cancelled = DB::transaction(function () use ($match, $animal) {
+            // 譲渡完了の更新と同時に来ても正しく判定できるよう、マッチをロックして最新の状態を読み直す
+            $match = AdoptionMatch::lockForUpdate()->findOrFail($match->id);
+
+            // 【修正1】譲渡完了後のマッチはキャンセルできないようにする
+            // （画面のボタンは非表示だが、直接リクエストを送られると譲渡済みの動物が「募集中」に戻ってしまうため）
+            if($match->status === '譲渡完了') {
+                return false;
+            }
+
             $favorite = Favorite::where('user_id', $match->user_id)
                 ->where('animal_id', $match->animal_id)
                 ->latest()
@@ -403,7 +406,13 @@ class AdoptionMatchController extends Controller
             $animal->update([
                 'adoption_status' => '募集中',
             ]);
+
+            return true;
         });
+
+        if(!$cancelled) {
+            return back()->with('error', '譲渡が完了しているため、マッチをキャンセルできません。');
+        }
 
         return back()->with('success', 'マッチをキャンセルしました。');
     }

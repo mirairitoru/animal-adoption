@@ -6,8 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateOrganizationProfileRequest;
 use App\Models\Animal;
 use App\Models\Favorite;
-use App\Models\Organization;
-use Illuminate\Http\Request;
+use App\Support\Base64Image;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
@@ -75,36 +74,43 @@ class OrganizationController extends Controller
             return redirect()->route('home');
         }
 
-        // バリデーション
-        $org->update($request->validated());
+        // トリミング画像は、プロフィールを更新する「前」に中身とサイズを確認する
+        $imageBinary = null;
 
         if($request->cropped_image) {
-            // 古い画像削除
-            if($org->image) {
-                Storage::disk('public')->delete($org->image->path);
-                $org->image()->delete();
+            $imageBinary = Base64Image::decode($request->cropped_image);
+
+            if($imageBinary === null) {
+                return back()
+                    ->withErrors(['cropped_image' => Base64Image::ERROR_MESSAGE])
+                    ->withInput($request->except('cropped_image'));
             }
-
-            // トリミング画像を取得
-            $base64 = $request->cropped_image;
-            if(preg_match('/^data:image\/(\w+);base64,/', $base64, $type)) {
-                $base64 = substr($base64, strpos($base64, ',') + 1);
-                $type = strtolower($type[1]);
-
-                $path = 'organization/' . uniqid() . '.jpg';
-
-                Storage::disk('public')->put($path, base64_decode($base64));
-
-                // imagesテーブル登録
-                $org->image()->create([
-                    'path' => $path,
-                ]);
-            }
-            // $image = str_replace('data:image/jpeg;base64,', '', $base64);
-            // $image = str_replace(' ', '+', $image);
         }
 
         // 更新
+        $org->update($request->safe()->except('cropped_image'));
+
+        if($imageBinary !== null) {
+
+            $oldImage = $org->image;
+
+            $path = 'organization/' . uniqid() . '.jpg';
+
+            Storage::disk('public')->put($path, $imageBinary);
+
+            // imagesテーブル登録
+            $org->image()->create([
+                'path' => $path,
+            ]);
+
+            // 古い画像削除
+            if($oldImage) {
+                Storage::disk('public')->delete($oldImage->path);
+                $oldImage->delete();
+            }
+        }
+
+        // マイページに戻る
         return redirect()->route('org.mypage')->with('success', 'プロフィール更新しました');
     }
 }

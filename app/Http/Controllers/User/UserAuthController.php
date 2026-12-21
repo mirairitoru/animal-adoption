@@ -39,12 +39,16 @@ class UserAuthController extends Controller
 
         return back()->withErrors([
             'email' => 'メールアドレスまたはパスワードが正しくありません',
-            ])->withInput()->with('login_type', 'user');
+            ])->withInput($request->only('email'))->with('login_type', 'user');
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
         Auth::guard('web')->logout();
+
+        // セッションの中身を破棄し、CSRFトークンを作り直す
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect('/');
     }

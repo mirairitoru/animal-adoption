@@ -44,12 +44,16 @@ class OrgAuthController extends Controller
 
         return back()->withErrors([
             'email' => 'メールアドレスまたはパスワードが正しくありません'
-            ])->withInput()->with('login_type', 'org');
+            ])->withInput($request->only('email'))->with('login_type', 'org');
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
         Auth::guard('org')->logout();
+
+        // セッションの中身を破棄し、CSRFトークンを作り直す
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect('/');
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
+use App\Support\Base64Image;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 
@@ -33,6 +34,8 @@ class UpdateAnimalRequest extends FormRequest
             'personality.*' => 'in:穏やか,人懐っこい,おっとり,好奇心旺盛,臆病,甘えん坊,マイペース,食いしん坊',
             'health_status' => 'nullable|string',
             'comment' => 'nullable|string',
+            // 画像（base64 の JSON、最大5枚）。中身の確認はコントローラーで行う
+            'animalImages' => ['nullable', 'string', 'max:' . ((Base64Image::MAX_LENGTH + 100) * 5)],
         ];
     }
 
@@ -45,6 +48,7 @@ class UpdateAnimalRequest extends FormRequest
             'age.required' => '年齢はどれか1つ選択してください',
             'sex.required' => '性別はどれか1つ選択してください',
             'personality.required' => '性格はどれか最低1つは選択してください',
+            'animalImages.max' => Base64Image::ERROR_MESSAGE,
         ];
     }
 }

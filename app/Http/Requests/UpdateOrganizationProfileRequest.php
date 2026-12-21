@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
+use App\Support\Base64Image;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateOrganizationProfileRequest extends FormRequest
@@ -29,6 +30,8 @@ class UpdateOrganizationProfileRequest extends FormRequest
             'activity_description' => 'nullable|string',
             'adoption_summary' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            // トリミング画像（base64）。中身の確認はコントローラーで行う
+            'cropped_image' => ['nullable', 'string', 'max:' . (Base64Image::MAX_LENGTH + 100)],
         ];
     }
     
@@ -44,6 +47,7 @@ class UpdateOrganizationProfileRequest extends FormRequest
             'contact_name.max' => '担当者名は255文字以内で入力してください',
 
             'location.max' => '所在地は255文字以内で入力してください',
+            'cropped_image.max' => Base64Image::ERROR_MESSAGE,
         ];
     }
 }

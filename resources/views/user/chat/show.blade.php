@@ -97,7 +97,7 @@
             </p>
         </div>
     @endif
-    @if ($selectedMatch)
+    @if ($selectedMatch?->chat)
         <script>
             window.chatId = {{ $selectedMatch->chat->id }};
         </script>

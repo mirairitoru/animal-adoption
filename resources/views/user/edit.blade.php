@@ -102,6 +102,9 @@
                                     <input type="file" id="userImageInput" accept="image/*" class="hidden">
                                 </label>
                                 <input type="hidden" name="cropped_image" id="userImage">
+                                @error('cropped_image')
+                                    <p class="text-red-500 text-sm mt-2">{{ $message }}</p>
+                                @enderror
                                 <input type="hidden" id="existingUserImage" value="{{ $profileImage ? asset('storage/' .$profileImage->path) : '' }}">
                                 <input type="hidden" name="deleteUserImage" id="deleteUserImage" value="0">
                             </div>

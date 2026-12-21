@@ -10,7 +10,6 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Org\OrganizationController;
 use App\Http\Controllers\Org\OrgAuthController;
 use App\Http\Controllers\Org\OrgChatController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\User\ChatController as UserChatController;
 use App\Http\Controllers\User\UserAuthController;
 use App\Http\Controllers\User\UserController;
@@ -27,14 +26,11 @@ Route::view('/faq', 'pages.faq')->name('faq');
 Route::get('/animals', [AnimalController::class, 'index'])
     ->middleware(['auth:web,org'])
     ->name('animals');
-// Route::get('/animals/{id}', [AnimalController::class, 'show'])
-//     ->middleware(['auth:web,org'])
-//     ->name('animals.show');
 
 // 通知機能（保護団体・ユーザー共通：本人の通知かはコントローラーで確認）
 Route::middleware('auth:web,org')->group(function () {
-    Route::get('/notifications/{notification}', [NotificationController::class, 'show'])->name('notifications.show');
-    Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+    Route::get('/notifications/{notification}', [NotificationController::class, 'show'])->whereUuid('notification')->name('notifications.show');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('notifications.read');
 });
 
 Route::middleware('auth:org')->group(function () {
@@ -42,7 +38,8 @@ Route::middleware('auth:org')->group(function () {
     Route::get('/org/mypage', [OrganizationController::class, 'mypage'])->name('org.mypage');
     Route::get('/org/mypage/edit', [OrganizationController::class, 'edit'])->name('org.mypage.edit');
     Route::post('/org/mypage/update', [OrganizationController::class, 'update'])->name('org.mypage.update');
-    Route::get('dashboard', [OrganizationController::class, 'index'])->name('dashboard');
+    // Breeze 由来の処理（メール認証など）の戻り先。団体マイページへ転送する
+    Route::redirect('dashboard', '/org/mypage')->name('dashboard');
 
     Route::get('/org/animals/create', [AnimalController::class, 'create'])->name('org.animals.create');
     Route::post('/org/animals', [AnimalController::class, 'store'])->name('org.animals.store');
@@ -59,11 +56,6 @@ Route::middleware('auth:org')->group(function () {
     Route::get('/org/chat', [OrgChatController::class, 'index'])->name('org.chat.index');
     Route::get('/org/chat/{match}', [OrgChatController::class, 'show'])->name('org.chat.show');
     Route::post('/org/chat/{match}', [OrgChatController::class, 'store'])->name('org.chat.store');
-
-
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 Route::middleware('auth:web')->group(function () {

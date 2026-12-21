@@ -145,6 +145,9 @@
         <input type="hidden" name="animalImages" id="animalImages" value="{{ isset($animal) && $animal->exists ? json_encode(
         $animal->images->map(fn($img) => asset('storage/' .$img->path))) : '' }}">
         <input type="hidden" name="deletedImages" id="deletedImages" value="[]">
+        @error('animalImages')
+            <p class="col-span-2 text-red-500 text-sm">{{ $message }}</p>
+        @enderror
         {{-- ボタン --}}
         <div class="col-span-2 flex justify-center">
             <button type="submit" class="bg-green-700 text-white w-full md:w-auto px-6 py-3 rounded">

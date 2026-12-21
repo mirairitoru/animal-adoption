@@ -25,7 +25,7 @@ class FavoriteController extends Controller
             );
         }
 
-        $exists = Favorite::where('user_id', $userId,)
+        $exists = Favorite::where('user_id', $userId)
             ->where('animal_id',$animal->id)
             ->whereIn('status', ['pending', 'matched'])
             ->exists();
@@ -51,7 +51,7 @@ class FavoriteController extends Controller
 
         $organization->notify(
             new FavoriteNotification(
-                Auth::guard('web')->user(),
+                Auth::user(),
                 $animal
             )
         );
@@ -77,6 +77,7 @@ class FavoriteController extends Controller
     {
         $favorite = Favorite::where('id', $id)
             ->where('user_id', Auth::id())
+            ->where('status', 'pending')
             ->firstOrFail();
 
         $favorite->update([

@@ -1,11 +1,12 @@
 <div class="w-full">
     <!-- タブ -->
     <div class="mb-4 flex justify-center space-x-24">
+        {{-- JSでタブの切り替えを行っている（ユーザー側） --}}
         <button type="button" id="login-btn-user"
             class="tab-btn active px-4 pb-3 pt-2 text-[#F56B01] hover:text-[#5293FF] text-xl font-semibold">
             一般ユーザー
         </button>
-
+        {{-- JSでタブの切り替えを行っている（保護団体側） --}}
         <button type="button" id="login-btn-org"
             class="tab-btn px-4 pb-3 pt-2 text-[#F56B01] hover:text-[#5293FF] text-xl font-semibold">
             保護団体
@@ -24,7 +25,7 @@
                 <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#5293FF] icon icon-mail">
                     <use href="/icons.svg#icon-mail"></use>
                 </svg>
-                <x-text-input id="user-email" onfocus="checkLoginTabSelected()" class="block mt-1 w-full !border-[#5293FF] !pl-10 rounded-lg px-4 py-3 text-lg" type="email" name="email" placeholder="メールアドレス"/>
+                <x-text-input id="user-email" class="block mt-1 w-full !border-[#5293FF] !pl-10 rounded-lg px-4 py-3 text-lg" type="email" name="email" placeholder="メールアドレス"/>
             </div>
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
@@ -36,7 +37,7 @@
                 <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#5293FF] icon icon-key">
                     <use href="/icons.svg#icon-key"></use>
                 </svg>
-                <x-text-input id="user-password" onfocus="checkLoginTabSelected()" class="block mt-1 w-full !border-[#5293FF] !pl-10 rounded-lg px-4 py-3 text-lg" type="password" name="password" placeholder="パスワード"/>
+                <x-text-input id="user-password" class="block mt-1 w-full !border-[#5293FF] !pl-10 rounded-lg px-4 py-3 text-lg" type="password" name="password" placeholder="パスワード"/>
             </div>
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
@@ -58,7 +59,7 @@
             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#5293FF] icon icon-mail">
                 <use href="/icons.svg#icon-mail"></use>
             </svg>
-                <x-text-input id="org-email" onfocus="checkLoginTabSelected()" class="block mt-1 w-full !border-[#5293FF] !pl-10 rounded-lg px-4 py-3 text-lg" type="email" name="email" placeholder="メールアドレス"/>
+                <x-text-input id="org-email" class="block mt-1 w-full !border-[#5293FF] !pl-10 rounded-lg px-4 py-3 text-lg" type="email" name="email" placeholder="メールアドレス"/>
             </div>
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
@@ -70,7 +71,7 @@
                 <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#5293FF] icon icon-key">
                     <use href="/icons.svg#icon-key"></use>
                 </svg>
-                <x-text-input id="org-password" onfocus="checkLoginTabSelected()" class="block mt-1 w-full !border-[#5293FF] !pl-10 rounded-lg px-4 py-3 text-lg" type="password" name="password" placeholder="パスワード"/>
+                <x-text-input id="org-password" class="block mt-1 w-full !border-[#5293FF] !pl-10 rounded-lg px-4 py-3 text-lg" type="password" name="password" placeholder="パスワード"/>
             </div>
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
@@ -80,10 +81,4 @@
         </x-primary-button>
     </form>
 
-    <div id="popup-message" class="hidden fixed inset-0 items-center justify-center rounded-lg bg-black/30 z-50">
-        <div id="popup-box" class="absolute top-40 left-1/2 -translate-x-1/2 duration-[500ms]
-            bg-white px-6 py-4 rounded-lg shadow-xl text-center text-lg font-semibold text-red-500 w-[360px]">
-            <span id="popup-text"></span>
-        </div>
-    </div>
 </div>

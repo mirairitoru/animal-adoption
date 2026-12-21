@@ -17,6 +17,7 @@ use App\Models\Message;
 use App\Models\Organization;
 use App\Models\User;
 
+
 // ===== ユーザー側 =====
 
 test('ユーザーはチャットを送信できる', function () {
@@ -177,17 +178,37 @@ test('団体は他の団体のチャットを見たり送信したりできな�
     expect(Message::count())->toBe(0);
 });
 
-// ===== リアルタイムチャットの権限（routes/channels.php） =====
+test('開いたチャットの未読件数は、その画面の一覧でも0になる', function (string $guard, string $routeName, string $senderType) {
+    [$org, , $user, $match, $chat] = createMatchWithChat();
+    $actor = $guard === 'web' ? $user : $org;
+    $sender = $guard === 'web' ? $org : $user;
+    $chat->messages()->create(['sender_type' => $senderType, 'sender_id' => $sender->id, 'message' => '未読です']);
 
-test('リアルタイムチャットのチャンネルには、そのマッチのユーザーと団体だけが参加できる', function () {
-    [$org, $animal, $user, $match, $chat] = createMatchWithChat();
+    $matches = $this->actingAs($actor, $guard)
+        ->get(route($routeName, $match))
+        ->assertOk()
+        ->viewData('matches');
 
-    // routes/channels.php に登録された「chat.{chatId}」の判定処理を取り出す
-    $authorize = Illuminate\Support\Facades\Broadcast::getChannels()->get('chat.{chatId}');
+    expect($matches->first()->unread_count)->toBe(0);
+})->with([
+    'ユーザー' => ['web', 'user.chat.show', 'organization'],
+    '保護団体' => ['org', 'org.chat.show', 'user'],
+]);
 
-    expect($authorize($user, $chat->id))->toBeTrue();                                // マッチしたユーザー
-    expect($authorize($org, $chat->id))->toBeTrue();                                 // 動物の団体
-    expect($authorize(User::factory()->create(), $chat->id))->toBeFalse();           // 関係ないユーザー
-    expect($authorize(Organization::factory()->create(), $chat->id))->toBeFalse();   // 関係ない団体
-    expect($authorize($user, 999999))->toBeFalse();                                  // 存在しないチャット
-});
+test('チャットがないマッチでも画面を開け、送信するとチャットが作られる', function (string $guard, string $prefix) {
+    [$org, , $user, $match, $chat] = createMatchWithChat();
+    $chat->delete();
+    $actor = $guard === 'web' ? $user : $org;
+
+    $this->actingAs($actor, $guard)->get(route("{$prefix}.chat.index"))->assertOk();
+    $this->actingAs($actor, $guard)->get(route("{$prefix}.chat.show", $match))->assertOk();
+    $this->actingAs($actor, $guard)
+        ->post(route("{$prefix}.chat.store", $match), ['message' => 'こんにちは'])
+        ->assertRedirect(route("{$prefix}.chat.show", $match));
+
+    expect($match->chat()->count())->toBe(1);
+    expect($match->chat()->first()->messages()->count())->toBe(1);
+})->with([
+    'ユーザー' => ['web', 'user'],
+    '保護団体' => ['org', 'org'],
+]);

@@ -36,6 +36,9 @@
                             </div>
                         </div>
                         <input type="hidden" name="cropped_image" id="croppedImage">
+                        @error('cropped_image')
+                            <p class="text-red-500 text-sm mb-4">{{ $message }}</p>
+                        @enderror
                         {{-- ここから下の編集する --}}
                         <div class="space-y-4">
                             {{-- 保護団体名 --}}

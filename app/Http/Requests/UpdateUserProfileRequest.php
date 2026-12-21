@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
+use App\Support\Base64Image;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateUserProfileRequest extends FormRequest
@@ -29,6 +30,8 @@ class UpdateUserProfileRequest extends FormRequest
             'animal_care_experience' => 'nullable|string',
             'animal_care_details' => 'nullable|string',
             'self_introduction' => 'nullable|string',
+            // トリミング画像（base64）。中身の確認はコントローラーで行う
+            'cropped_image' => ['nullable', 'string', 'max:' . (Base64Image::MAX_LENGTH + 100)],
         ];
     }
 
@@ -41,6 +44,7 @@ class UpdateUserProfileRequest extends FormRequest
             'user_age.integer' => '年齢は数字のみで入力してください',
             'user_age.min' => '年齢は1以上で入力してください',
             'user_age.max' => '年齢は120以下で入力してください',
+            'cropped_image.max' => Base64Image::ERROR_MESSAGE,
         ];
     }
 }

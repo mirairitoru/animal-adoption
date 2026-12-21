@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Org;
 
-use App\Events\MessageSent;
 use App\Http\Controllers\Controller;
 use App\Models\AdoptionMatch;
 use App\Models\Chat;
 use App\Models\Message;
 use App\Models\MessageRead;
+use App\Models\Organization;
 use App\Notifications\UserChatMessageNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,48 +19,7 @@ class OrgChatController extends Controller
         $organization = Auth::guard('org')->user();
         $keyword = $request->input('q');
 
-        $matches = AdoptionMatch::with([
-            'user.image',
-            'animal',
-            'chat.messages.reads',
-        ])
-        ->whereHas('animal', function($query) use ($organization) {
-            $query->where('organization_id', $organization->id);
-        })
-        ->when($keyword, function ($query) use ($keyword) {
-            $query->where(function ($q) use ($keyword) {
-                $q->whereHas('animal', function ($animal) use ($keyword) {
-                    $animal->where('animal_name', 'like', "%{$keyword}%");
-                })
-
-                // ユーザー名ニックネーム
-                ->orWhereHas('user', function ($user) use ($keyword) {
-                    $user->where('user_name', 'like', "%{$keyword}%")
-                        ->orWhere('nickname', 'like', "%{$keyword}%");
-                });
-            });
-        })
-        ->latest()
-        ->get()
-        ->map(function($match) {
-            if(!$match->chat) {
-                $match->unread_count = 0;
-                return $match;
-            }
-
-            $unreadCount = $match->chat->messages
-                ->where('sender_type', 'user')
-                ->filter(function ($message) {
-                    return $message->reads
-                        ->where('reader_type', 'organization')
-                        ->where('reader_id', Auth::guard('org')->id())
-                        ->isEmpty();
-                })
-                ->count();
-            $match->unread_count = $unreadCount;
-
-            return $match;
-        });
+        $matches = $this->getMatches($organization, $keyword);
 
         return view('org.chat.index',[
             'matches' => $matches,
@@ -79,33 +38,6 @@ class OrgChatController extends Controller
             403
         );
 
-        $matches = AdoptionMatch::with([
-            'user.image',
-            'animal',
-            'chat.messages.reads',
-        ])
-        ->whereHas('animal', function ($query) use ($organization) {
-            $query->where('organization_id', $organization->id);
-        })
-        ->latest()
-        ->get()
-        ->map(function ($match) use ($organization) {
-            if(!$match->chat) {
-                $match->unread_count = 0;
-                return $match;
-            }
-
-            $match->unread_count = $match->chat->messages
-                ->where('sender_type', 'user')
-                ->filter(function ($message) use ($organization) {
-                    return $message->reads
-                        ->where('reader_type', 'organization')
-                        ->where('reader_id', $organization->id)
-                        ->isEmpty();
-                })
-                ->count();
-            return $match;
-        });
         $chat = $match->chat;
         $messages = $chat
             ? $chat->messages()
@@ -131,6 +63,9 @@ class OrgChatController extends Controller
             );
         }
 
+        // 既読をつけた後に取得する（開いたチャットの未読件数を残さないため）
+        $matches = $this->getMatches($organization);
+
         return view('org.chat.index',[
             'matches' => $matches,
             'selectedMatch' => $match,
@@ -144,11 +79,13 @@ class OrgChatController extends Controller
         abort_if($match->animal->organization_id !== Auth::guard('org')->id(), 403);
 
         $request->validate([
-            'message' => ['required'],
+            'message' => ['required','max:9999'],
         ]);
 
+        $chat = $match->chat()->firstOrCreate([], ['status' => 'active']);
+
         Message::create([
-            'chat_id' => $match->chat->id,
+            'chat_id' => $chat->id,
             'sender_type' => 'organization',
             'sender_id' => Auth::guard('org')->id(),
             'message' => $request->message,
@@ -167,5 +104,36 @@ class OrgChatController extends Controller
         $user->notify(new UserChatMessageNotification($match, $request->message));
 
         return redirect()->route('org.chat.show', $match);
+    }
+
+    // チャット一覧に表示するマッチを、未読件数つきで取得する
+    private function getMatches(Organization $organization, ?string $keyword = null)
+    {
+        return AdoptionMatch::with([
+            'user.image',
+            'animal',
+            'chat.messages.reads',
+        ])
+        ->whereHas('animal', function($query) use ($organization) {
+            $query->where('organization_id', $organization->id);
+        })
+        ->when($keyword, function ($query) use ($keyword) {
+            $query->where(function ($q) use ($keyword) {
+                $q->whereHas('animal', function ($animal) use ($keyword) {
+                    $animal->where('animal_name', 'like', "%{$keyword}%");
+                })
+
+                // ユーザー名ニックネーム
+                ->orWhereHas('user', function ($user) use ($keyword) {
+                    $user->where('user_name', 'like', "%{$keyword}%")
+                        ->orWhere('nickname', 'like', "%{$keyword}%");
+                });
+            });
+        })
+        ->latest()
+        ->get()
+        ->each(function ($match) use ($organization) {
+            $match->unread_count = $match->unreadCountFor('organization', $organization->id);
+        });
     }
 }
