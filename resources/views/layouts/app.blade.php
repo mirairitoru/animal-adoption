@@ -14,9 +14,6 @@
         <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Yomogi&display=swap" rel="stylesheet">
         <link rel="icon" href="{{ asset('favicon.png?v=5') }}" type="image/png">
 
-        <link rel="stylesheet" href="https://unpkg.com/cropperjs/dist/cropper.css" />
-        <script src="https://unpkg.com/cropperjs/dist/cropper.js"></script>
-
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>

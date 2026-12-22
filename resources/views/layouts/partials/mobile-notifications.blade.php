@@ -34,7 +34,7 @@
                     <li class="px-3 py-4 text-center text-sm text-gray-500">通知はありません</li>
                 @endforelse
                 <li>
-                    <a href="{{ Auth::guard('org')->check() ? route('org.mypage') : route('user.notifications.index') }}" class="block text-center text-xs py-2 border-t text-[#5293FF] hover:underline">
+                    <a href="{{ Auth::guard('org')->check() ? route('org.notifications.index') : route('user.notifications.index') }}" class="block text-center text-xs py-2 border-t text-[#5293FF] hover:underline">
                         {{ Auth::guard('org')->check() ? 'マイページで通知をすべて見る' : '通知をすべて見る' }}
                     </a>
                 </li>

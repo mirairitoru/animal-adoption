@@ -74,6 +74,36 @@ test('ユーザーはプロフィール画像を登録・削除できる', funct
     Storage::disk('public')->assertMissing($path);
 });
 
+test('ユーザー：画像として読めないデータを送ると、プロフィールは更新されない', function () {
+    $user = User::factory()->create(['nickname' => '元の名前']);
+
+    $this->actingAs($user, 'web')
+        ->post(route('mypage.update'), [
+            'nickname' => '新しい名前',
+            'cropped_image' => 'data:image/png;base64,' . base64_encode('not image'),
+        ])
+        ->assertSessionHasErrors('cropped_image');
+
+    expect($user->fresh()->nickname)->toBe('元の名前');
+});
+
+test('ユーザー：プロフィール画像を登録し直すと、古い画像は消える', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('user/old.jpg', 'x');
+    $user = User::factory()->create();
+    $user->image()->create(['path' => 'user/old.jpg']);
+
+    $this->actingAs($user, 'web')->post(route('mypage.update'), [
+        'nickname' => $user->nickname,
+        'cropped_image' => TINY_PROFILE_IMAGE,
+    ]);
+
+    $newPath = $user->fresh()->image->path;
+    expect($newPath)->not->toBe('user/old.jpg');
+    Storage::disk('public')->assertMissing('user/old.jpg');
+    Storage::disk('public')->assertExists($newPath);
+});
+
 // ===== 保護団体 =====
 
 test('団体はプロフィールを更新できる', function () {
@@ -119,4 +149,19 @@ test('団体はプロフィール画像を登録でき、登録し直すと古�
     expect($newPath)->not->toBe($oldPath);
     Storage::disk('public')->assertMissing($oldPath);
     Storage::disk('public')->assertExists($newPath);
+});
+
+test('団体：画像として読めないデータを送ると、プロフィールは更新されない', function () {
+    $org = Organization::factory()->create(['org_name' => '元の名前']);
+
+    $this->actingAs($org, 'org')
+        ->post(route('org.mypage.update'), [
+            'org_name' => '新しい名前',
+            'contact_name' => '担当 次郎',
+            'location' => '北海道',
+            'cropped_image' => 'data:image/png;base64,' . base64_encode('not image'),
+        ])
+        ->assertSessionHasErrors('cropped_image');
+
+    expect($org->fresh()->org_name)->toBe('元の名前');
 });

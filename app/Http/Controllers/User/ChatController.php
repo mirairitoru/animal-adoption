@@ -75,7 +75,7 @@ class ChatController extends Controller
         abort_if($match->user_id !== Auth::guard('web')->id(), 403);
 
         $request->validate([
-            'message' => ['required', 'max:9999'],
+            'message' => ['required', 'string' ,'max:9999'],
         ]);
 
         $chat = $match->chat()->firstOrCreate([], ['status' => 'active']);

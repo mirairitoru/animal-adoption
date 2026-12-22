@@ -207,6 +207,76 @@ test('更新時に「削除する画像」を指定すると、その画像が�
     Storage::disk('public')->assertExists('animals/keep.jpg');
 });
 
+test('更新でも画像が6枚以上だとエラーになり、画像は増えない', function () {
+    $animal = Animal::factory()->create(['organization_id' => $this->org->id]);
+
+    $this->actingAs($this->org, 'org')
+        ->put(route('org.animals.update', $animal), validAnimalInput([
+            'animalImages' => json_encode(array_fill(0, 6, TINY_IMAGE)),
+        ]))
+        ->assertSessionHasErrors('animalImages');
+
+    expect($animal->images()->count())->toBe(0);
+});
+
+test('更新で画像の順番を入れ替えると、並び順が保存される', function () {
+    $animal = Animal::factory()->create(['organization_id' => $this->org->id]);
+    $animal->images()->create(['path' => 'animals/a.jpg', 'sort_order' => 0]);
+    $animal->images()->create(['path' => 'animals/b.jpg', 'sort_order' => 1]);
+
+    $this->actingAs($this->org, 'org')
+        ->put(route('org.animals.update', $animal), validAnimalInput([
+            'animalImages' => json_encode([asset('storage/animals/b.jpg'), asset('storage/animals/a.jpg')]),
+        ]))
+        ->assertSessionHasNoErrors();
+
+    expect($animal->images()->orderBy('sort_order')->pluck('path')->all())
+        ->toBe(['animals/b.jpg', 'animals/a.jpg']);
+});
+
+test('更新で画像を追加すると、元の画像を残したまま保存される', function () {
+    Storage::fake('public');
+    $animal = Animal::factory()->create(['organization_id' => $this->org->id]);
+    $animal->images()->create(['path' => 'animals/a.jpg', 'sort_order' => 0]);
+
+    $this->actingAs($this->org, 'org')
+        ->put(route('org.animals.update', $animal), validAnimalInput([
+            'animalImages' => json_encode([asset('storage/animals/a.jpg'), TINY_IMAGE]),
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $images = $animal->images()->orderBy('sort_order')->get();
+    expect($images)->toHaveCount(2);
+    expect($images[0]->path)->toBe('animals/a.jpg');
+    Storage::disk('public')->assertExists($images[1]->path);
+});
+
+test('更新で画像として読めないデータを送ると、動物は更新されない', function () {
+    $animal = Animal::factory()->create(['organization_id' => $this->org->id, 'animal_name' => '元の名前']);
+
+    $this->actingAs($this->org, 'org')
+        ->put(route('org.animals.update', $animal), validAnimalInput([
+            'animal_name' => '書き換え',
+            'animalImages' => json_encode(['data:image/png;base64,' . base64_encode('<?php echo 1;')]),
+        ]))
+        ->assertSessionHasErrors('animalImages');
+
+    expect($animal->fresh()->animal_name)->toBe('元の名前');
+});
+
+test('動物を削除すると、画像のデータとファイルも消える', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('animals/a.jpg', 'x');
+    $animal = Animal::factory()->create(['organization_id' => $this->org->id]);
+    $image = $animal->images()->create(['path' => 'animals/a.jpg', 'sort_order' => 0]);
+
+    $this->actingAs($this->org, 'org')->delete(route('org.animals.destroy', $animal));
+
+    $this->assertModelMissing($animal);
+    $this->assertModelMissing($image);
+    Storage::disk('public')->assertMissing('animals/a.jpg');
+});
+
 // ===== 削除 =====
 
 test('他の団体の動物は削除できない', function () {
@@ -230,4 +300,71 @@ test('マッチがある動物は削除できない', function () {
         ->assertSessionHas('error', 'マッチ中の動物は削除できません');
 
     $this->assertModelExists($animal);
+});
+
+test('画像として読めないデータを送ると、動物は登録されない', function () {
+    $this->actingAs($this->org, 'org')
+        ->post(route('org.animals.store'), validAnimalInput([
+            'animalImages' => json_encode(['data:image/png;base64,' . base64_encode('<?php echo 1;')]),
+        ]))
+        ->assertSessionHasErrors(['animalImages' => \App\Support\Base64Image::ERROR_MESSAGE]);
+
+    expect(Animal::count())->toBe(0);
+});
+
+test('マッチ中・譲渡完了の動物は、直接送信しても更新できない', function (string $matchStatus, string $message) {
+    $animal = Animal::factory()->create(['organization_id' => $this->org->id, 'animal_name' => '元の名前']);
+    $user = User::factory()->create();
+    Favorite::create(['user_id' => $user->id, 'animal_id' => $animal->id, 'status' => 'matched']);
+    AdoptionMatch::create(['user_id' => $user->id, 'animal_id' => $animal->id, 'status' => $matchStatus]);
+
+    $this->actingAs($this->org, 'org')
+        ->put(route('org.animals.update', $animal), validAnimalInput(['animal_name' => '書き換え']))
+        ->assertRedirect(route('org.mypage'))
+        ->assertSessionHas('error', $message);
+
+    expect($animal->fresh()->animal_name)->toBe('元の名前');
+})->with([
+    'マッチ中' => ['譲渡準備中', 'マッチ中のため編集できません'],
+    '譲渡完了' => ['譲渡完了', '譲渡完了のため編集できません'],
+]);
+
+test('削除する画像の値が壊れていても、エラー画面にならない', function () {
+    $animal = Animal::factory()->create(['organization_id' => $this->org->id]);
+    $animal->images()->create(['path' => 'animals/a.jpg', 'sort_order' => 0]);
+
+    $this->actingAs($this->org, 'org')
+        ->put(route('org.animals.update', $animal), validAnimalInput(['deletedImages' => 'abc']))
+        ->assertRedirect();
+
+    expect($animal->images()->count())->toBe(1);
+});
+
+test('他の動物の画像は、削除に指定しても消えない', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('animals/other.jpg', 'x');
+    $animal = Animal::factory()->create(['organization_id' => $this->org->id]);
+    $other = Animal::factory()->create();
+    $other->images()->create(['path' => 'animals/other.jpg', 'sort_order' => 0]);
+
+    $this->actingAs($this->org, 'org')
+        ->put(route('org.animals.update', $animal), validAnimalInput([
+            'deletedImages' => json_encode([asset('storage/animals/other.jpg')]),
+        ]));
+
+    expect($other->images()->count())->toBe(1);
+    Storage::disk('public')->assertExists('animals/other.jpg');
+});
+
+test('登録時に、団体IDや募集状況を勝手に指定できない', function () {
+    $other = Organization::factory()->create();
+
+    $this->actingAs($this->org, 'org')
+        ->post(route('org.animals.store'), validAnimalInput([
+            'organization_id' => $other->id,
+            'adoption_status' => '譲渡完了',
+        ]));
+
+    expect(Animal::first()->organization_id)->toBe($this->org->id);
+    expect(Animal::first()->adoption_status)->toBe('募集中');
 });

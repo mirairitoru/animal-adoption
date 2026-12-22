@@ -29,7 +29,7 @@ class UserFavoriteClosedNotification extends Notification
             'title' => '募集終了',
             'message' => "「{$this->animal->animal_name}」は別の方とのマッチが成立したため、募集を終了しました。",
             'animal_id' => $this->animal->id,
-            'url' => route('animals'),
+            'url' => route('animals', absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
         ];
     }
 }

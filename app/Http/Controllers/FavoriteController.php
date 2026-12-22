@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Animal;
 use App\Models\Favorite;
+use App\Notifications\CompleteNotification;
 use App\Notifications\FavoriteNotification;
+use App\Notifications\MatchNotification;
 use App\Support\NotificationCleaner;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Http\Request;
@@ -48,6 +50,13 @@ class FavoriteController extends Controller
         $favorite->save();
 
         $organization = $animal->organization;
+
+        // 団体のお知らせは「ユーザー×動物」ごとに最新の1件だけ残す（取り消し→再登録でも重ならない）
+        NotificationCleaner::delete(
+            $organization,
+            [FavoriteNotification::class, MatchNotification::class, CompleteNotification::class],
+            ['animal_id' => $animal->id, 'user_id' => $userId]
+        );
 
         $organization->notify(
             new FavoriteNotification(

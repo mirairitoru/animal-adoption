@@ -4,8 +4,7 @@
     データは AppServiceProvider の view composer（layouts.header）から渡される。
 --}}
 @php
-    $allNotificationsUrl = Auth::guard('org')->check() ? route('org.mypage') : route('user.notifications.index');
-    $allNotificationsLabel = Auth::guard('org')->check() ? 'マイページで通知をすべて見る' : '通知をすべて見る';
+    $allNotificationsUrl = Auth::guard('org')->check() ? route('org.notifications.index') : route('user.notifications.index');
 @endphp
 <div x-data="{ open: false }" class="relative flex items-stretch h-full" @keydown.escape.window="open = false">
     <button type="button" @click="open = !open" :aria-expanded="open.toString()"
@@ -55,7 +54,7 @@
         </ul>
 
         <a href="{{ $allNotificationsUrl }}" class="block text-center text-sm py-3 border-t text-[#5293FF] hover:underline">
-            {{ $allNotificationsLabel }}
+            通知をすべて見る
         </a>
     </div>
 </div>

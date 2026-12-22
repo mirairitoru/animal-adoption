@@ -110,7 +110,7 @@ test('団体が承認するとユーザーにマッチ成立、他の興味あ�
 
     $notification = $chosen->notifications()->first();
     expect($notification->type)->toBe(UserMatchNotification::class);
-    expect($notification->data['url'])->toBe(route('user.chat.show', AdoptionMatch::first()));
+    expect($notification->data['url'])->toBe(route('user.chat.show', AdoptionMatch::first(), absolute: false));
 
     expect($other->notifications()->first()->type)->toBe(UserFavoriteClosedNotification::class);
 });
@@ -252,4 +252,18 @@ test('他のユーザーのお気に入りは「済み」にならない', funct
         ->assertOk()
         ->assertSee('data-bookmarked="false"', false)
         ->assertDontSee('data-bookmarked="true"', false);
+});
+
+test('マイページの片方の一覧をページ送りしても、もう片方のページ番号が残る', function () {
+    $user = User::factory()->create();
+    Animal::factory()->count(4)->create(['adoption_status' => '募集中'])
+        ->each(fn ($a) => Favorite::create(['user_id' => $user->id, 'animal_id' => $a->id, 'status' => 'pending']));
+    Animal::factory()->count(4)->create(['adoption_status' => 'マッチ中'])
+        ->each(fn ($a) => AdoptionMatch::create(['user_id' => $user->id, 'animal_id' => $a->id, 'status' => '譲渡準備中']));
+
+    // 興味ありリストを2ページ目にした状態で、マッチ一覧の「2ページ目」リンクを確認
+    $this->actingAs($user, 'web')
+        ->get(route('user.mypage', ['pending_page' => 2]))
+        ->assertOk()
+        ->assertSee('pending_page=2&amp;matched_page=2#match', false);
 });

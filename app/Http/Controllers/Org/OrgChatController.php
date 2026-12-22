@@ -79,7 +79,7 @@ class OrgChatController extends Controller
         abort_if($match->animal->organization_id !== Auth::guard('org')->id(), 403);
 
         $request->validate([
-            'message' => ['required','max:9999'],
+            'message' => ['required', 'string' ,'max:9999'],
         ]);
 
         $chat = $match->chat()->firstOrCreate([], ['status' => 'active']);

@@ -37,6 +37,8 @@ Route::middleware('auth:org')->group(function () {
     Route::post('org/logout', [OrgAuthController::class, 'logout'])->name('org.logout');
     Route::get('/org/mypage', [OrganizationController::class, 'mypage'])->name('org.mypage');
     Route::get('/org/mypage/edit', [OrganizationController::class, 'edit'])->name('org.mypage.edit');
+    // お知らせ（通知一覧）
+    Route::get('/org/mypage/notifications', [NotificationController::class, 'orgIndex'])->name('org.notifications.index');
     Route::post('/org/mypage/update', [OrganizationController::class, 'update'])->name('org.mypage.update');
     // Breeze 由来の処理（メール認証など）の戻り先。団体マイページへ転送する
     Route::redirect('dashboard', '/org/mypage')->name('dashboard');

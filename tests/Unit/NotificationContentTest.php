@@ -46,7 +46,7 @@ test('興味あり通知（団体向け）', function () {
         'type' => 'favorite',
         'title' => '興味あり',
         'message' => 'たろうさんが「ポチ」に興味ありしました',
-        'url' => route('org.favorite.index'),
+        'url' => route('org.favorite.index', absolute:false),
     ]);
 });
 
@@ -56,7 +56,7 @@ test('マッチ成立通知（団体向け）', function () {
     expect($data)->toMatchArray([
         'type' => 'match',
         'message' => 'たろうさんと「ポチ」のマッチが成立しました。',
-        'url' => route('org.match.index'),
+        'url' => route('org.match.index', absolute:false),
     ]);
 });
 
@@ -66,7 +66,7 @@ test('譲渡完了通知（団体向け）', function () {
     expect($data)->toMatchArray([
         'type' => 'complete',
         'message' => '「ポチ」をたろうさんへ譲渡しました。',
-        'url' => route('org.mypage'),
+        'url' => route('org.mypage', absolute:false),
     ]);
 });
 
@@ -79,7 +79,7 @@ test('マッチ成立通知（ユーザー向け）は、チャット画面へ�
         'type' => 'match',
         'message' => 'わんにゃん会が「ポチ」の興味ありを承認しました。チャットで相談を始めましょう。',
         'match_id' => $this->match->id,
-        'url' => route('user.chat.show', $this->match),
+        'url' => route('user.chat.show', $this->match, absolute:false),
     ]);
 });
 
@@ -92,7 +92,7 @@ test('チャット通知（ユーザー向け）は、長いメッセージを�
     // 全角文字（日本語）は1文字で幅2なので、日本語だけなら 60 ÷ 2 = 30文字＋「...」になります。
     expect($data['message'])->toBe('わんにゃん会（ポチ）：' . str_repeat('あ', 30) . '...');
     expect($data['match_id'])->toBe($this->match->id);
-    expect($data['url'])->toBe(route('user.chat.show', $this->match));
+    expect($data['url'])->toBe(route('user.chat.show', $this->match, absolute:false));
 });
 
 test('譲渡完了通知（ユーザー向け）', function () {
@@ -101,7 +101,7 @@ test('譲渡完了通知（ユーザー向け）', function () {
     expect($data)->toMatchArray([
         'type' => 'complete',
         'message' => '「ポチ」の譲渡が完了しました。新しい家族としてよろしくお願いします。',
-        'url' => route('user.mypage'),
+        'url' => route('user.mypage',absolute:false),
     ]);
 });
 
@@ -111,7 +111,7 @@ test('募集終了通知（ユーザー向け）は、動物一覧へ移動す�
     expect($data)->toMatchArray([
         'type' => 'closed',
         'message' => '「ポチ」は別の方とのマッチが成立したため、募集を終了しました。',
-        'url' => route('animals'),
+        'url' => route('animals',absolute:false),
     ]);
 });
 

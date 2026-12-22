@@ -14,6 +14,7 @@
 | ※ 戻し先は bootstrap/app.php の redirectGuestsTo(...) で「home」に設定されています。
 */
 
+use App\Models\Animal;
 use App\Models\Organization;
 use App\Models\User;
 
@@ -33,6 +34,7 @@ test('ログインしていないと、ログインが必要なページは開�
     '団体のマイページ' => '/org/mypage',
     '動物の登録画面' => '/org/animals/create',
     '団体のチャット' => '/org/chat',
+    '団体のお知らせ一覧' => '/org/mypage/notifications',
 ]);
 
 test('ユーザーは保護団体用のページを開けない', function (string $url) {
@@ -45,6 +47,7 @@ test('ユーザーは保護団体用のページを開けない', function (stri
     '興味あり管理' => '/org/favorite',
     'マッチ管理' => '/org/match',
     '団体のチャット' => '/org/chat',
+    '団体のお知らせ一覧' => '/org/mypage/notifications',
 ]);
 
 test('保護団体はユーザー用のページを開けない', function (string $url) {
@@ -69,4 +72,22 @@ test('ログイン中にトップ（/）を開くと、動物一覧へ移動す�
 
 test('団体登録用のURLは、団体を選んだ状態の登録画面へ移動する', function () {
     $this->get('/org/register')->assertRedirect('/register?role=organization');
+});
+
+test('団体ダッシュボードに、自分の動物の状態ごとの数が表示される', function () {
+    $org = Organization::factory()->create();
+    Animal::factory()->count(3)->create(['organization_id' => $org->id, 'adoption_status' => '募集中']);
+    Animal::factory()->count(2)->create(['organization_id' => $org->id, 'adoption_status' => 'マッチ中']);
+    Animal::factory()->create(['organization_id' => $org->id, 'adoption_status' => '譲渡完了']);
+    Animal::factory()->count(5)->create();   // 他の団体の動物は数えない
+
+    $this->actingAs($org, 'org')
+        ->get(route('org.mypage'))
+        ->assertSeeInOrder(['登録動物数', '6匹', '募集中', '3', 'マッチ中', '2', '譲渡完了', '1']);
+});
+
+test('/dashboard を開くと団体マイページへ移動する', function () {
+    $this->actingAs(Organization::factory()->create(), 'org')
+        ->get('/dashboard')
+        ->assertRedirect('/org/mypage');
 });

@@ -184,6 +184,12 @@ class AnimalController extends Controller
                 ->with('error', '譲渡完了のため編集できません');
         }
 
+        if($animal->favorites()->where('status', 'matched')->exists()) {
+            return redirect()
+                ->route('org.mypage')
+                ->with('error', 'マッチ中のため編集できません');
+        }
+
         // 画像のチェック（中身・サイズ・枚数）は、動物を更新する「前」に行う
         $images = $request->filled('animalImages')
             ? json_decode($request->animalImages, true)
@@ -216,10 +222,10 @@ class AnimalController extends Controller
             foreach ($images as $index => $imageData) {
 
                 // URLなら並び順だけ更新
-                if(str_starts_with($imageData, asset('storage/'))) {
+                if(str_starts_with($imageData, asset('storage'). '/',)) {
 
                     $path = str_replace(
-                        asset('storage/'),
+                        asset('storage') . '/',
                         '',
                         $imageData
                     );
@@ -249,7 +255,7 @@ class AnimalController extends Controller
         }
 
         if($request->filled('deletedImages')) {
-            $deletePaths = json_decode($request->deletedImages, true);
+            $deletePaths = json_decode($request->deletedImages, true) ?? [];
 
             foreach($animal->images as $img) {
                 if(in_array(asset('storage/' .$img->path), $deletePaths)) {

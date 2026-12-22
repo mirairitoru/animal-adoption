@@ -145,3 +145,21 @@ test('ユーザーの失敗回数は保護団体のログインには影響し�
 
     $this->assertAuthenticatedAs($org, 'org');
 });
+
+test('団体のログインに失敗すると、団体タブを開いた状態で戻る', function () {
+    $org = Organization::factory()->create();
+
+    $this->from('/')->followingRedirects()
+        ->post(route('org.login'), ['email' => $org->email, 'password' => 'wrong', 'role' => 'org'])
+        ->assertSee('data-login-type="org"', false);
+});
+
+test('団体で空欄のまま送っても、団体タブのまま戻る', function () {
+    $this->from('/')->followingRedirects()
+        ->post(route('org.login'), ['email' => '', 'password' => '', 'role' => 'org'])
+        ->assertSee('data-login-type="org"', false);
+});
+
+test('最初に開いたときはユーザータブ', function () {
+    $this->get('/')->assertSee('data-login-type="user"', false);
+});

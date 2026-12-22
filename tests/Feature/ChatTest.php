@@ -212,3 +212,59 @@ test('チャットがないマッチでも画面を開け、送信するとチ�
     'ユーザー' => ['web', 'user'],
     '保護団体' => ['org', 'org'],
 ]);
+
+test('団体のチャット一覧は動物名・ニックネームで検索でき、他の団体のマッチは出ない', function (string $keyword) {
+    [$org, $animal, $user, $match] = createMatchWithChat(['animal_name' => 'ケンサク犬']);
+    $user->update(['nickname' => 'たろう']);
+
+    // 同じ団体の、検索に当てはまらないマッチ
+    $otherAnimal = \App\Models\Animal::factory()->create(['organization_id' => $org->id, 'animal_name' => '別の猫']);
+    $otherUser = \App\Models\User::factory()->create(['user_name' => '山田', 'nickname' => 'はなこ']);
+    \App\Models\AdoptionMatch::create(['user_id' => $otherUser->id, 'animal_id' => $otherAnimal->id, 'status' => '譲渡準備中']);
+
+    // 他の団体の、同じ名前の動物
+    createMatchWithChat(['animal_name' => 'ケンサク犬']);
+
+    $response = $this->actingAs($org, 'org')->get(route('org.chat.index', ['q' => $keyword]))->assertOk();
+
+    expect($response->viewData('matches')->pluck('id')->all())->toBe([$match->id]);
+})->with(['ケンサク', 'たろう']);
+
+test('チャットは9999文字まで送れて、10000文字は送れない', function () {
+    [$org, $animal, $user, $match, $chat] = createMatchWithChat();
+
+    $this->actingAs($user, 'web')
+        ->post(route('user.chat.store', $match), ['message' => str_repeat('あ', 10000)])
+        ->assertSessionHasErrors('message');
+    $this->actingAs($org, 'org')
+        ->post(route('org.chat.store', $match), ['message' => str_repeat('あ', 10000)])
+        ->assertSessionHasErrors('message');
+    expect($chat->messages()->count())->toBe(0);
+
+    $this->actingAs($user, 'web')
+        ->post(route('user.chat.store', $match), ['message' => str_repeat('あ', 9999)])
+        ->assertSessionHasNoErrors();
+    expect($chat->messages()->count())->toBe(1);
+});
+
+test('メッセージに配列を送っても、エラー画面にならない', function () {
+    [$org, $animal, $user, $match] = createMatchWithChat();
+
+    $this->actingAs($user, 'web')
+        ->post(route('user.chat.store', $match), ['message' => ['a']])
+        ->assertSessionHasErrors('message');
+    $this->actingAs($org, 'org')
+        ->post(route('org.chat.store', $match), ['message' => ['a']])
+        ->assertSessionHasErrors('message');
+});
+
+test('チャットに書かれたHTMLは、実行されず文字として表示される', function () {
+    [$org, $animal, $user, $match] = createMatchWithChat();
+    $script = '<script>alert(1)</script>';
+    $this->actingAs($user, 'web')->post(route('user.chat.store', $match), ['message' => $script]);
+
+    $this->actingAs($org, 'org')
+        ->get(route('org.chat.show', $match))
+        ->assertDontSee($script, false)
+        ->assertSee($script);
+});

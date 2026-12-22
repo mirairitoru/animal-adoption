@@ -40,3 +40,16 @@ test('他の団体の通知は既読にできない', function () {
     // 未読のまま
     expect($notification->fresh()->read_at)->toBeNull();
 });
+
+test('ドメイン付きで保存された古い通知を開いても、今のサイトの中で移動する', function () {
+    $org = \App\Models\Organization::factory()->create();
+    $org->notifications()->create([
+        'id' => (string) \Illuminate\Support\Str::uuid(),
+        'type' => \App\Notifications\FavoriteNotification::class,
+        'data' => ['type' => 'favorite', 'title' => '興味あり', 'message' => 'テスト', 'url' => 'http://localhost:8000/org/favorite'],
+    ]);
+
+    $this->actingAs($org, 'org')
+        ->get(route('notifications.show', $org->notifications()->first()->id))
+        ->assertRedirect(url('/org/favorite'));
+});

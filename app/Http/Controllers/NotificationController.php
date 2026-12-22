@@ -32,17 +32,30 @@ class NotificationController extends Controller
         }
 
         $notification->markAsRead();
-        return redirect($notification->data['url']);
+
+        // 移動先はパス部分だけを使う（ドメインは今開いているサイトのものになる）
+        // ※ 以前の通知やコマンドで作った通知には http://localhost:8000/... のように
+        //   ドメイン付きで保存されているものがあり、そのままだと別のポートや別のサイトへ飛んでしまうため
+        $url = $notification->data['url'] ?? '/';
+        $path = (parse_url($url, PHP_URL_PATH) ?: '/') . (($query = parse_url($url, PHP_URL_QUERY)) ? '?' . $query : '');
+
+        return redirect('/' . ltrim($path, '/'));
     }
 
     // ユーザーの通知一覧
     public function index()
     {
-        $user = Auth::guard('web')->user();
+        $notifications = Auth::guard('web')->user()->notifications()->latest()->paginate(10);
 
-        $notifications = $user->notifications()->latest()->paginate(10);
+        return view('notifications.index', ['notifications' => $notifications, 'sidebar' => 'user.sidebar']);
+    }
 
-        return view('user.notifications.index', compact('notifications'));
+    // 保護団体の通知一覧（ユーザーと同じ画面を使う）
+    public function orgIndex()
+    {
+        $notifications = Auth::guard('org')->user()->notifications()->latest()->paginate(10);
+
+        return view('notifications.index', ['notifications' => $notifications, 'sidebar' => 'org.sidebar']);
     }
 
     // ログイン中の団体 / ユーザー本人の通知か確認

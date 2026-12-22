@@ -85,6 +85,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if(userBtn && orgBtn) {
         document.getElementById('login-btn-user').addEventListener('click', () => switchTab('user'));
         document.getElementById('login-btn-org').addEventListener('click', () => switchTab('org'));
+
+        // 団体のログインに失敗して戻ったときは、団体タブを開いたままにする
+        if(document.getElementById('login-tabs')?.dataset.loginType === 'org') {
+            switchTab('org');
+        }
     }
 });
 
@@ -332,28 +337,6 @@ document.addEventListener('DOMContentLoaded', function() {
             mobileMenu.classList.add('translate-x-full');
             mobileMenu.classList.remove('translate-x-0');
             overlay.classList.add('hidden');
-        });
-    }
-
-    // 通知一覧(表示)
-    const openButton = document.getElementById('open-notification-panel');
-    const notificationPanel = document.getElementById('notification-panel');
-    const notificationOverlay = document.getElementById('notification-overlay');
-
-    if(openButton) {
-        openButton.addEventListener('click', function() {
-            notificationPanel.classList.remove('translate-x-full');
-            notificationOverlay.classList.remove('hidden');
-        });
-    }
-
-    //　通知一覧(閉じる)
-    const closeButton = document.getElementById('close-notification-panel');
-
-    if(closeButton) {
-        closeButton.addEventListener('click', function() {
-            notificationPanel.classList.add('translate-x-full');
-            notificationOverlay.classList.add('hidden');
         });
     }
 
@@ -654,9 +637,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
             // 削除ボタン
             const del1 = document.createElement('button');
+            // フォームの送信ボタンにしない
+            del1.type = 'button';
             del1.textContent = "✕";
             del1.className = "absolute top-1 right-1 bg-black/60 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold";
-            del1.onclick = () => {
+            del1.onclick = (e) => {
+                // 外側の label（画像選択）にクリックを伝えない
+                e.preventDefault();
+                e.stopPropagation();
+
                 const deleted = JSON.parse(animalDelete.value);
                 deleted.push(window.animalImages[0]);
                 animalDelete.value = JSON.stringify(deleted);
@@ -676,9 +665,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
             // 削除ボタン
             const del2 = document.createElement('button');
+            // フォームの送信ボタンにしない
+            del2.type = 'button';
             del2.textContent = "✕";
             del2.className = "absolute top-1 right-1 bg-black/60 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold";
-            del2.onclick = () => {
+            del2.onclick = (e) => {
+                // 外側の label（画像選択）にクリックを伝えない
+                e.preventDefault();
+                e.stopPropagation();
+
                 const deleted = JSON.parse(animalDelete.value);
                 deleted.push(window.animalImages[1]);
                 animalDelete.value = JSON.stringify(deleted);

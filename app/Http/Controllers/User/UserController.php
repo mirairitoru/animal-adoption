@@ -15,8 +15,12 @@ class UserController extends Controller
     public function mypage()
     {
         $user = Auth::guard('web')->user();
-        $favorites = Favorite::with('animal')->where('user_id', $user->id)->where('status', 'pending')->latest()->paginate(3, ['*'], 'pending_page');
-        $matches = AdoptionMatch::where('user_id', $user->id)->with('animal')->latest()->paginate(3, ['*'], 'matched_page');
+        // withQueryString()：片方のページを送っても、もう片方のページ番号（URL の ?pending_page=2 など）を残す
+        // fragment()：ページを送ったあと、画面をその一覧の位置（#index / #match）に合わせる
+        $favorites = Favorite::with('animal')->where('user_id', $user->id)->where('status', 'pending')->latest()
+            ->paginate(3, ['*'], 'pending_page')->withQueryString()->fragment('index');
+        $matches = AdoptionMatch::where('user_id', $user->id)->with('animal')->latest()
+            ->paginate(3, ['*'], 'matched_page')->withQueryString()->fragment('match');
         return view('user.mypage', compact(
             'user',
             'favorites',

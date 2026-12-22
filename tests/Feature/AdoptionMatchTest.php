@@ -343,3 +343,18 @@ test('他のユーザーのマッチはキャンセルできない', function ()
 
     $this->assertModelExists($match);
 });
+
+test('対象の動物が0匹でも、管理画面はエラーにならない', function (string $routeName) {
+    $this->actingAs(\App\Models\Organization::factory()->create(), 'org')
+        ->get(route($routeName))
+        ->assertOk()
+        ->assertViewHas('noAnimals', true);
+})->with(['org.favorite.index', 'org.match.index']);
+
+test('マッチがキャンセルされると、団体はその動物をまた編集できる', function () {
+    [$org, $animal, $user, $match] = createMatchWithChat();
+
+    $this->actingAs($user, 'web')->delete(route('matches.destroy', $match));
+
+    $this->actingAs($org, 'org')->get(route('org.animals.edit', $animal))->assertOk();
+});

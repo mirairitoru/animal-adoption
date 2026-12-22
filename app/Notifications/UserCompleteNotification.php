@@ -32,7 +32,7 @@ class UserCompleteNotification extends Notification
             'message' => "「{$animal->animal_name}」の譲渡が完了しました。新しい家族としてよろしくお願いします。",
             'animal_id' => $animal->id,
             'match_id' => $this->match->id,
-            'url' => route('user.mypage'),
+            'url' => route('user.mypage', absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
         ];
     }
 }

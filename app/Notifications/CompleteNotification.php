@@ -5,7 +5,6 @@ namespace App\Notifications;
 use App\Models\Animal;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -42,7 +41,7 @@ class CompleteNotification extends Notification
             'message' => "「{$this->animal->animal_name}」を{$this->user->nickname}さんへ譲渡しました。",
             'animal_id' => $this->animal->id,
             'user_id' => $this->user->id,
-            'url' => route('org.mypage'),
+            'url' => route('org.mypage', absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
         ];
     }
 

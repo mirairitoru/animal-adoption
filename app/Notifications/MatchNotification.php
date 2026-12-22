@@ -6,7 +6,6 @@ use App\Models\Animal;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -44,7 +43,7 @@ class MatchNotification extends Notification
             'animal_id' => $this->animal->id,
             'animal_name' => $this->animal->animal_name,
             'user_id' => $this->user->id,
-            'url' => route('org.match.index'),
+            'url' => route('org.match.index', absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
         ];
     }
 

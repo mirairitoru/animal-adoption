@@ -5,7 +5,7 @@
 | マッチのキャンセル・譲渡完了時のお知らせの整理
 |--------------------------------------------------------------------------
 | ・キャンセルされたマッチのお知らせが残らない（残ると 404 になる）
-| ・同じユーザー×同じ動物の「マッチ成立」「譲渡完了」は1件にまとまる
+| ・団体のお知らせは、同じユーザー×同じ動物で「興味あり」「マッチ成立」「譲渡完了」の最新1件にまとまる
 */
 
 use App\Models\Favorite;
@@ -92,4 +92,44 @@ test('リンク先のマッチが消えたお知らせを開いても 404 にな
         ->assertSessionHas('error');
 
     expect($user->notifications()->count())->toBe(0);
+});
+
+test('団体のお知らせは、興味あり → マッチ成立 → 譲渡完了 と進むたびに1件に置き換わる', function () {
+    $org = \App\Models\Organization::factory()->create();
+    $animal = \App\Models\Animal::factory()->create(['organization_id' => $org->id, 'adoption_status' => '募集中']);
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+
+    // 興味あり（別のユーザーの興味ありは、別の1件として残る）
+    $this->actingAs($user, 'web')->post(route('favorites.store', $animal));
+    $this->actingAs($other, 'web')->post(route('favorites.store', $animal));
+    $userTypes = fn () => $org->notifications()->get()
+        ->filter(fn ($n) => (int) $n->data['user_id'] === $user->id)->pluck('type')->values()->all();
+    expect($userTypes())->toBe([FavoriteNotification::class]);
+
+    // マッチ成立：興味ありの通知がマッチ成立に置き換わる
+    $favorite = Favorite::where('user_id', $user->id)->where('animal_id', $animal->id)->first();
+    $this->actingAs($org, 'org')->post(route('org.match.approve', $favorite));
+    expect($userTypes())->toBe([MatchNotification::class]);
+
+    // 譲渡完了：マッチ成立の通知が譲渡完了に置き換わる
+    $match = \App\Models\AdoptionMatch::where('user_id', $user->id)->where('animal_id', $animal->id)->first();
+    $this->actingAs($org, 'org')->patch(route('org.match.status.update', $match), ['status' => '譲渡完了']);
+    expect($userTypes())->toBe([CompleteNotification::class]);
+
+    // 別のユーザーの興味ありの通知はそのまま
+    expect($org->notifications()->count())->toBe(2);
+});
+
+test('興味ありを取り消して再登録しても、団体の「興味あり」のお知らせは1件だけ', function () {
+    $org = \App\Models\Organization::factory()->create();
+    $animal = \App\Models\Animal::factory()->create(['organization_id' => $org->id, 'adoption_status' => '募集中']);
+    $user = User::factory()->create();
+
+    $this->actingAs($user, 'web')->post(route('favorites.store', $animal));
+    $favorite = Favorite::where('user_id', $user->id)->first();
+    $this->actingAs($user, 'web')->delete(route('favorites.destroy', $favorite->id));
+    $this->actingAs($user, 'web')->post(route('favorites.store', $animal));
+
+    expect($org->notifications()->pluck('type')->all())->toBe([FavoriteNotification::class]);
 });

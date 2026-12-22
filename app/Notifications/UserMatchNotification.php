@@ -32,7 +32,7 @@ class UserMatchNotification extends Notification
             'message' => "{$animal->organization->org_name}が「{$animal->animal_name}」の興味ありを承認しました。チャットで相談を始めましょう。",
             'animal_id' => $animal->id,
             'match_id' => $this->match->id,
-            'url' => route('user.chat.show', $this->match),
+            'url' => route('user.chat.show', $this->match, absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
         ];
     }
 }

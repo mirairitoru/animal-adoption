@@ -1,4 +1,8 @@
-<div class="w-full">
+{{-- ログイン失敗で戻ったとき、どちらのタブを開くか（JSが読む）
+     ・パスワード違い：コントローラーが渡す login_type
+     ・入力エラー（空欄など）：送信したフォームの role --}}
+<div class="w-full" id="login-tabs"
+    data-login-type="{{ session('login_type') ?? (old('role') === 'org' ? 'org' : 'user') }}">
     <!-- タブ -->
     <div class="mb-4 flex justify-center space-x-24">
         {{-- JSでタブの切り替えを行っている（ユーザー側） --}}

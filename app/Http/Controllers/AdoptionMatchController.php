@@ -245,6 +245,13 @@ class AdoptionMatchController extends Controller
 
             $organization = $animal->organization;
 
+            // 団体のお知らせは「ユーザー×動物」ごとに最新の1件だけ残す（興味あり → マッチ成立に置き換える）
+            NotificationCleaner::delete(
+                $organization,
+                [FavoriteNotification::class, MatchNotification::class, CompleteNotification::class],
+                ['animal_id' => $animal->id, 'user_id' => $favorite->user_id]
+            );
+
             $organization->notify(
                 new MatchNotification(
                     $favorite->user,
@@ -304,11 +311,11 @@ class AdoptionMatchController extends Controller
 
                     $organization = $animal->organization;
 
-                    // 同じユーザー×同じ動物の「マッチ成立」「譲渡完了」は1件にまとめる
-                    // （マッチ成立の通知を譲渡完了の通知に置き換える。二重に完了にしても重複しない）
+                    // 団体のお知らせは「ユーザー×動物」ごとに最新の1件だけ残す
+                    // （興味あり・マッチ成立の通知を譲渡完了の通知に置き換える。二重に完了にしても重複しない）
                     NotificationCleaner::delete(
                         $organization,
-                        [MatchNotification::class, CompleteNotification::class],
+                        [FavoriteNotification::class, MatchNotification::class, CompleteNotification::class],
                         ['animal_id' => $animal->id, 'user_id' => $match->user_id]
                     );
                     NotificationCleaner::delete(

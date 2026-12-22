@@ -51,12 +51,7 @@ class OrganizationController extends Controller
             '譲渡完了',
         )->count();
         
-        $recentNotifications = $org->notifications()->latest()->take(4)->get();
-        $allNotifications = $org->notifications()->latest()->get();
-        $unreadCount = $org->unreadNotifications()->count();
-
-        return view('org.mypage', compact('org', 'animals', 'total', 'available', 'matching', 'adopted' ,
-            'recentNotifications', 'allNotifications', 'unreadCount'));
+        return view('org.mypage', compact('org', 'animals', 'total', 'available', 'matching', 'adopted'));
     }
 
     public function edit()

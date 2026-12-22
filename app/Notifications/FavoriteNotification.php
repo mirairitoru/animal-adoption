@@ -5,7 +5,6 @@ namespace App\Notifications;
 use App\Models\Animal;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -42,7 +41,7 @@ class FavoriteNotification extends Notification
             'message' => "{$this->user->nickname}さんが「{$this->animal->animal_name}」に興味ありしました",
             'animal_id' => $this->animal->id,
             'user_id' => $this->user->id,
-            'url' => route('org.favorite.index'),
+            'url' => route('org.favorite.index', absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
         ];
     }
 

@@ -34,7 +34,7 @@ class UserChatMessageNotification extends Notification
             'message' => "{$animal->organization->org_name}（{$animal->animal_name}）：" . Str::limit($this->body, 60),
             'animal_id' => $animal->id,
             'match_id' => $this->match->id,
-            'url' => route('user.chat.show', $this->match),
+            'url' => route('user.chat.show', $this->match, absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
         ];
     }
 }

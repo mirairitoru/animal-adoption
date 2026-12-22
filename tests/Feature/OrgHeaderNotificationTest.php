@@ -104,3 +104,53 @@ test('未読がなければバッジは表示されない', function () {
         ->assertOk()
         ->assertDontSee('未読 1件');
 });
+
+test('団体もユーザーと同じお知らせ一覧で通知を確認できる', function () {
+    $org = Organization::factory()->create();
+    $animal = Animal::factory()->create(['organization_id' => $org->id, 'animal_name' => 'タマ吉']);
+    $org->notify(new FavoriteNotification(User::factory()->create(), $animal));
+
+    // ヘッダーの「通知をすべて見る」は団体用のお知らせ一覧へ
+    $this->actingAs($org, 'org')
+        ->get(route('org.mypage.edit'))
+        ->assertSee(route('org.notifications.index'));
+
+    // 一覧には団体のサイドメニューと通知が表示される
+    $this->actingAs($org, 'org')
+        ->get(route('org.notifications.index'))
+        ->assertOk()
+        ->assertSee('お知らせ')
+        ->assertSee('「タマ吉」に興味ありしました')
+        ->assertSee('【団体マイページ】');
+});
+
+test('団体マイページには「最近の通知」の欄がない', function () {
+    $org = Organization::factory()->create();
+
+    $this->actingAs($org, 'org')
+        ->get(route('org.mypage'))
+        ->assertOk()
+        ->assertSee('ダッシュボード')
+        ->assertDontSee('id="notification-panel"', false)
+        ->assertDontSee('open-notification-panel', false);
+});
+
+test('団体のお知らせ一覧には自分の通知だけが、10件ずつ表示される', function () {
+    $org = Organization::factory()->create();
+    $other = Organization::factory()->create();
+    $user = User::factory()->create();
+
+    foreach (range(1, 11) as $i) {
+        $animal = Animal::factory()->create(['organization_id' => $org->id, 'animal_name' => "自分{$i}号"]);
+        $this->travel(1)->minutes();
+        $org->notify(new FavoriteNotification($user, $animal));
+    }
+    $other->notify(new FavoriteNotification($user, Animal::factory()->create(['organization_id' => $other->id, 'animal_name' => '他団体の子'])));
+
+    $this->actingAs($org, 'org')
+        ->get(route('org.notifications.index'))
+        ->assertOk()
+        ->assertSee('「自分11号」')
+        ->assertDontSee('「自分1号」')      // 11件目（いちばん古い）は2ページ目
+        ->assertDontSee('他団体の子');
+});
