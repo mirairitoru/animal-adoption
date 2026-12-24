@@ -20,7 +20,6 @@
 
 use App\Models\AdoptionMatch;
 use App\Models\Animal;
-use App\Models\Chat;
 use App\Models\Favorite;
 use App\Models\Organization;
 use App\Models\User;

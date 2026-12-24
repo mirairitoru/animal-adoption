@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Org;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdoptionMatch;
-use App\Models\Chat;
 use App\Models\Message;
 use App\Models\MessageRead;
 use App\Models\Organization;

@@ -5,7 +5,6 @@ namespace App\Notifications;
 use App\Models\Animal;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class CompleteNotification extends Notification
@@ -42,18 +41,6 @@ class CompleteNotification extends Notification
             'animal_id' => $this->animal->id,
             'user_id' => $this->user->id,
             'url' => route('org.mypage', absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
-        ];
-    }
-
-    /**
-     * Get the array representation of the notification.
-     *
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
-    {
-        return [
-            //
         ];
     }
 }

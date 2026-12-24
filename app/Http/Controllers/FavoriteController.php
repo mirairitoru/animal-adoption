@@ -8,8 +8,6 @@ use App\Notifications\CompleteNotification;
 use App\Notifications\FavoriteNotification;
 use App\Notifications\MatchNotification;
 use App\Support\NotificationCleaner;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class FavoriteController extends Controller
@@ -66,20 +64,6 @@ class FavoriteController extends Controller
         );
 
         return back()->with('success', '興味ありに追加しました');
-    }
-
-    public function index()
-    {
-        $favorites = Favorite::with([
-            'animal.images' => function($q) {
-                $q->orderBy('sort_order');
-            }
-        ])
-        ->where('user_id', Auth::id())
-        ->whereIn('status', ['pending', 'matched'])
-        ->latest()
-        ->paginate(3);
-        return view('favorites.index', compact('favorites'));
     }
 
     public function destroy(int $id)

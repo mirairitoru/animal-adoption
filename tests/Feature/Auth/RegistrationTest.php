@@ -58,3 +58,30 @@ test('パスワードが確認用と一致しないと登録できない', funct
     // assertDatabaseMissing … データベースに保存されて「いない」
     $this->assertDatabaseMissing('users', ['email' => 'taro@example.com']);
 });
+
+test('ログイン中は、会員登録の画面を開けず、登録もできない', function (string $guard, string $model, string $loginRoute) {
+    // actingAs は「標準のガード」も変えてしまうため、本物と同じようにログイン処理を通す
+    $account = $model::factory()->create();
+    $this->post(route($loginRoute), ['email' => $account->email, 'password' => 'password']);
+    $this->assertAuthenticatedAs($account, $guard);
+
+    $this->get(route('register'))->assertRedirect();
+
+    $this->post(route('register'), [
+        'role' => 'user',
+        'user_name' => 'テスト太郎',
+        'nickname' => 'たろう',
+        'email' => 'taro@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertRedirect();
+
+    $this->assertDatabaseMissing('users', ['email' => 'taro@example.com']);
+    $this->assertAuthenticatedAs($account, $guard);
+
+    // 転送先でエラーや無限ループにならず、画面が表示される
+    $this->followingRedirects()->get(route('register'))->assertOk();
+})->with([
+    'ユーザー' => ['web', User::class, 'user.login'],
+    '保護団体' => ['org', Organization::class, 'org.login'],
+]);

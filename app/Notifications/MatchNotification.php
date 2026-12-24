@@ -3,10 +3,8 @@
 namespace App\Notifications;
 
 use App\Models\Animal;
-use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class MatchNotification extends Notification
@@ -44,18 +42,6 @@ class MatchNotification extends Notification
             'animal_name' => $this->animal->animal_name,
             'user_id' => $this->user->id,
             'url' => route('org.match.index', absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
-        ];
-    }
-
-    /**
-     * Get the array representation of the notification.
-     *
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
-    {
-        return [
-            //
         ];
     }
 }

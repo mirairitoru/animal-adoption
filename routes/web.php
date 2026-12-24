@@ -13,8 +13,6 @@ use App\Http\Controllers\Org\OrgChatController;
 use App\Http\Controllers\User\ChatController as UserChatController;
 use App\Http\Controllers\User\UserAuthController;
 use App\Http\Controllers\User\UserController;
-use App\Http\Controllers\UserMatchController;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -40,7 +38,7 @@ Route::middleware('auth:org')->group(function () {
     // お知らせ（通知一覧）
     Route::get('/org/mypage/notifications', [NotificationController::class, 'orgIndex'])->name('org.notifications.index');
     Route::post('/org/mypage/update', [OrganizationController::class, 'update'])->name('org.mypage.update');
-    // Breeze 由来の処理（メール認証など）の戻り先。団体マイページへ転送する
+    // ログイン中に /register を開いたときの移動先（guest ミドルウェアが dashboard という名前のルートを使う）。団体マイページへ転送する
     Route::redirect('dashboard', '/org/mypage')->name('dashboard');
 
     Route::get('/org/animals/create', [AnimalController::class, 'create'])->name('org.animals.create');
@@ -83,11 +81,10 @@ Route::middleware('auth:web')->group(function () {
     Route::post('/chat/{match}', [UserChatController::class, 'store'])->name('user.chat.store');
 });
 
-Route::get('/register', [RegisteredUserController::class, 'create'])->name('register'); 
-Route::post('/register', [RegisteredUserController::class, 'store']);
+// 会員登録（ログイン中のユーザー・保護団体は開けない）
+Route::get('/register', [RegisteredUserController::class, 'create'])->middleware('guest:web,org')->name('register');
+Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('guest:web,org');
 Route::get('/org/register', [HomeController::class, 'orgRegister']);
 
 Route::post('/user/login', [UserAuthController::class, 'login'])->name('user.login');
 Route::post('/org/login', [OrgAuthController::class, 'login'])->name('org.login');
-
-require __DIR__.'/auth.php';

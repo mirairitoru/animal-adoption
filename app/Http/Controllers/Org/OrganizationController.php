@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Org;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateOrganizationProfileRequest;
 use App\Models\Animal;
-use App\Models\Favorite;
 use App\Support\Base64Image;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -13,20 +12,6 @@ use Illuminate\Support\Facades\Storage;
 class OrganizationController extends Controller
 {
 
-    public function requests()
-    {
-        $org = Auth::guard('org')->user();
-
-        $favorites = Favorite::whereHas('animal', function ($query) use($org){
-            $query->where('organization_id', $org->id);
-        })
-        ->with(['user', 'animal'])
-        ->latest()
-        ->get();
-
-        return view('org.requests', compact('favorites'));
-    }
-    
     public function mypage()
     {
         $org = Auth::guard('org')->user();
