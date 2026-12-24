@@ -37,6 +37,12 @@ console_command = 'php /var/www/html/artisan tinker'
   PHP_POST_MAX_SIZE = '32M'
   PHP_UPLOAD_MAX_FILE_SIZE = '32M'
 
+# アップロードされた画像の保存先。デプロイやサーバーの停止・再起動でも消えないボリュームに置く
+# （初回は先に `fly volumes create animal_images` でボリュームを作っておく必要がある）
+[mounts]
+  source = 'animal_images'
+  destination = '/var/www/html/storage/app/public'
+
 [http_service]
   internal_port = 8080
   force_https = true
