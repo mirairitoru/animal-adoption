@@ -26,16 +26,16 @@
     </h2>
 
     <div class="flex flex-col md:flex-row gap-2 md:border-t border-black justify-center">
-        <div class="sm:w-full md:w-60 h-40 bg-gray-200 flex items-center justify-center my-4">
+        <div class="sm:w-full md:w-60 h-60 bg-gray-200 flex items-center justify-center my-4">
             @if($selectedAnimal->images->first())
-                <img src="{{ asset('storage/' .$selectedAnimal->images->first()->path) }}" alt="イメージ" class="w-full h-40 object-cover rounded">
+                <img src="{{ asset('storage/' .$selectedAnimal->images->first()->path) }}" alt="イメージ" class="w-full h-60 object-cover rounded">
             @else
-                <div class="bg-gray-200 h-40 flex items-center justify-center">
+                <div class="bg-gray-200 h-60 flex items-center justify-center">
                     画像なし
                 </div>
             @endif
         </div>
-        <div class="text-left lg:my-4 space-y-3">
+        <div class="text-left lg:my-4 space-y-10">
             <p class="flex gap-2">名前:<span>{{ $selectedAnimal->animal_name }}</span></p>
             <p class="flex gap-2">種類:<span>{{ $selectedAnimal->species }}</span></p>
             <p class="flex items-center gap-2">

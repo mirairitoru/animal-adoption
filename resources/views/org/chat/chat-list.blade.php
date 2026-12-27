@@ -15,7 +15,9 @@
     {{-- チャット一覧 --}}
     <div class="max-h-[700px] overflow-y-auto px-4">
         @forelse ($matches as $match)
-            <a href="{{ route('org.chat.show', $match->id) }}" class="flex items-center gap-3 my-4 border hover:bg-orange-100 hover:border-orange-300 transition rounded relative">
+            {{-- 選択中のチャットは背景をオレンジ(bg-orange-100)にする --}}
+            <a href="{{ route('org.chat.show',$match->id) }}" class="flex items-center gap-3 my-4 border hover:bg-orange-100 hover:border-orange-300 transition rounded relative
+                    {{ $selectedMatch?->id === $match->id ? 'bg-orange-100' : '' }}">
                 {{-- ユーザー画像 --}}
                 <div class="shrink-0 bg-gray-200">
                     @if($match->user->image)
