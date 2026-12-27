@@ -67,78 +67,6 @@ flowchart LR
 - **データの整合性**：承認、キャンセル、譲渡完了をトランザクションで処理し、同時に操作されても状態が食い違わないように制御
 - **自動テスト**：正常系と異常系を Pest で確認
 
-## 環境構築
-
-### 必要なもの
-
-- Docker（Windows の場合は WSL2 と Docker Desktop）
-- Git
-
-### 手順
-
-1. リポジトリを取得します。
-
-   ```bash
-   git clone https://github.com/mirairitoru/animal-adoption.git
-   cd animal-adoption
-   ```
-
-2. 設定ファイルを作ります。
-
-   ```bash
-   cp .env.example .env
-   ```
-
-3. PHP のライブラリをインストールします。
-
-   ```bash
-   docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/html laravelsail/php84-composer:latest composer install --ignore-platform-reqs
-   ```
-
-4. コンテナを起動します（初回は数分かかります）。`--wait` を付けると、データベースの準備が終わるまで待ちます。
-
-   ```bash
-   ./vendor/bin/sail up -d --wait
-   ```
-
-5. アプリの準備をします。
-
-   ```bash
-   ./vendor/bin/sail artisan key:generate
-   ./vendor/bin/sail artisan migrate --seed
-   ./vendor/bin/sail artisan storage:link
-   ```
-
-6. 画面で使う CSS と JavaScript を準備します。
-
-   ```bash
-   ./vendor/bin/sail npm install
-   ./vendor/bin/sail npm run dev
-   ```
-
-7. ブラウザで http://localhost を開きます。
-
-終了するときは `./vendor/bin/sail down` を実行します。
-
-### ローカル用のテストアカウント
-
-`migrate --seed` で作られるダミーデータです。**本番環境では使えません。**
-
-| 種類 | メールアドレス | パスワード |
-|---|---|---|
-| 里親希望者 | `test-user3@example.com` | `password3` |
-| 保護団体 | `test-org3@example.com` | `password6` |
-
-この2つのアカウントには、興味あり、マッチ、チャット、お知らせのデータが入っています。
-
-## テスト
-
-```bash
-./vendor/bin/sail artisan test
-```
-
-テスト専用のデータベースを使うため、開発中のデータは消えません。詳しくは [テストの始め方ガイド](./docs/testing-guide.md) を見てください。
-
 ## ER図
 
 アプリで使う主なテーブルです（Laravel が内部で使うテーブルは省略しています）。
@@ -396,8 +324,3 @@ erDiagram
     </td>
   </tr>
 </table>
-
-## 今後の課題
-
-- パスワードを忘れたときの再設定（メール送信を含む）
-- 新着メッセージのリアルタイム表示（現在は画面の再読み込みが必要）
