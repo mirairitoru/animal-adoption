@@ -100,14 +100,6 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/htm
 | 里親希望者 | `test-user3@example.com` | `password3` |
 | 保護団体 | `test-org3@example.com` | `password6` |
 
-## テスト
-
-```bash
-./vendor/bin/sail artisan test
-```
-
-テスト専用のデータベースを使うため、開発中のデータは消えません。詳しくは [テストの始め方ガイド](./docs/testing-guide.md) を見てください。
-
 ## ER図
 
 アプリで使う主なテーブルです（Laravel が内部で使うテーブルは省略しています）。
