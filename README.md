@@ -23,7 +23,7 @@ flowchart LR
 
 | 分類 | 技術 |
 |---|---|
-| バックエンド | PHP 8.5（ローカル）/ 8.4（本番）、Laravel 13 |
+| バックエンド | PHP 8.4、Laravel 13 |
 | フロントエンド | Blade、Tailwind CSS 3、Alpine.js 3、Cropper.js 1.6、Vite 7 |
 | データベース | PostgreSQL 18（ローカル）/ 16（本番） |
 | 認証 | Laravel Breeze をもとに、ユーザーと保護団体の2種類のログインを実装 |
