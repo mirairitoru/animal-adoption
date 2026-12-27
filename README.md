@@ -25,7 +25,7 @@ flowchart LR
 |---|---|
 | バックエンド | PHP 8.5（ローカル）/ 8.4（本番）、Laravel 13 |
 | フロントエンド | Blade、Tailwind CSS 3、Alpine.js 3、Cropper.js 1.6、Vite 7 |
-| データベース | PostgreSQL（ローカルは 18） |
+| データベース | PostgreSQL 18（ローカル）/ 16（本番） |
 | 認証 | Laravel Breeze をもとに、ユーザーと保護団体の2種類のログインを実装 |
 | テスト | Pest 4 |
 | 開発環境 | Docker（Laravel Sail）、WSL2 |
@@ -66,6 +66,47 @@ flowchart LR
 - **画像の検査**：中身が JPEG、PNG、WebP の画像であることと、サイズ（1枚10MBまで）を確認してから保存
 - **データの整合性**：承認、キャンセル、譲渡完了をトランザクションで処理し、同時に操作されても状態が食い違わないように制御
 - **自動テスト**：正常系と異常系を Pest で確認
+
+## 環境構築
+
+Docker（Windows の場合は WSL2 と Docker Desktop）と Git が必要です。
+
+```bash
+# 1. リポジトリを取得し、設定ファイルを作る
+git clone https://github.com/mirairitoru/animal-adoption.git
+cd animal-adoption
+cp .env.example .env
+
+# 2. PHP のライブラリをインストールする
+docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/html laravelsail/php84-composer:latest composer install --ignore-platform-reqs
+
+# 3. コンテナを起動する（初回は数分かかります）
+./vendor/bin/sail up -d --wait
+
+# 4. データベースとダミーデータを準備する
+./vendor/bin/sail artisan key:generate
+./vendor/bin/sail artisan migrate --seed
+./vendor/bin/sail artisan storage:link
+
+# 5. CSS と JavaScript を準備する
+./vendor/bin/sail npm install
+./vendor/bin/sail npm run dev
+```
+
+起動したら http://localhost を開き、次のアカウントでログインできます（ローカル専用）。
+
+| 種類 | メールアドレス | パスワード |
+|---|---|---|
+| 里親希望者 | `test-user3@example.com` | `password3` |
+| 保護団体 | `test-org3@example.com` | `password6` |
+
+## テスト
+
+```bash
+./vendor/bin/sail artisan test
+```
+
+テスト専用のデータベースを使うため、開発中のデータは消えません。詳しくは [テストの始め方ガイド](./docs/testing-guide.md) を見てください。
 
 ## ER図
 
@@ -185,7 +226,7 @@ erDiagram
     <td width="50%" valign="top">
       <b>ログイン</b><br>
       タブで「一般ユーザー」と「保護団体」を切り替えてログインします。<br><br>
-      <img src="./assets/ログイン画面.png" alt="ログイン" width="100%">
+      <img src="./assets/ログイン.png" alt="ログイン" width="100%">
     </td>
     <td width="50%" valign="top">
       <b>トップ・動物検索</b><br>
@@ -273,7 +314,7 @@ erDiagram
   <tr>
     <td width="50%" valign="top">
       <b>チャット</b><br>
-      マッチした保護団体とやり取りできます。既読も表示します。<br><br>
+      マッチした保護団体とやり取りできます。選択中のチャットには色が付きます。<br><br>
       <img src="./assets/user-chat.png" alt="チャット" width="100%">
     </td>
     <td width="50%" valign="top">
@@ -313,14 +354,22 @@ erDiagram
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <b>チャット</b><br>
+      マッチした里親希望者とやり取りできます。相手のメッセージには既読が付きます。<br><br>
+      <img src="./assets/org-chat.png" alt="保護団体のチャット" width="100%">
+    </td>
+    <td width="50%" valign="top">
       <b>保護団体詳細情報</b><br>
       登録した団体の活動内容や譲渡実績を確認できます。<br><br>
       <img src="./assets/org-show.png" alt="保護団体詳細情報" width="100%">
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <b>団体情報編集</b><br>
       団体の画像や活動内容を変更できます。<br><br>
       <img src="./assets/org-edit.png" alt="団体情報編集" width="100%">
     </td>
+    <td width="50%"></td>
   </tr>
 </table>
