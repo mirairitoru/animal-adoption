@@ -38,7 +38,7 @@ beforeEach(function () {
 
 // ===== 保護団体向け =====
 
-test('興味あり通知（団体向け）', function () {
+test('興味あり通知（団体向け）は、その動物を選択した興味あり画面へ移動する', function () {
     $data = (new FavoriteNotification($this->user, $this->animal))->toDatabase($this->org);
 
     // toMatchArray … 指定したキーと値が含まれているか（他のキーがあってもOK）
@@ -46,27 +46,28 @@ test('興味あり通知（団体向け）', function () {
         'type' => 'favorite',
         'title' => '興味あり',
         'message' => 'たろうさんが「ポチ」に興味ありしました',
-        'url' => route('org.favorite.index', absolute:false),
+        'url' => route('org.favorite.index', ['animal_id' => $this->animal->id], absolute:false),
     ]);
 });
 
-test('マッチ成立通知（団体向け）', function () {
+test('マッチ成立通知（団体向け）は、その動物を選択したマッチ画面へ移動する', function () {
     $data = (new MatchNotification($this->user, $this->animal))->toDatabase($this->org);
 
     expect($data)->toMatchArray([
         'type' => 'match',
         'message' => 'たろうさんと「ポチ」のマッチが成立しました。',
-        'url' => route('org.match.index', absolute:false),
+        'url' => route('org.match.index', ['animal_id' => $this->animal->id], absolute:false),
     ]);
 });
 
-test('譲渡完了通知（団体向け）', function () {
-    $data = (new CompleteNotification($this->user, $this->animal))->toDatabase($this->org);
+test('譲渡完了通知（団体向け）は、チャット画面へ移動する', function () {
+    $data = (new CompleteNotification($this->user, $this->animal, $this->match))->toDatabase($this->org);
 
     expect($data)->toMatchArray([
         'type' => 'complete',
         'message' => '「ポチ」をたろうさんへ譲渡しました。',
-        'url' => route('org.mypage', absolute:false),
+        'match_id' => $this->match->id,
+        'url' => route('org.chat.show', $this->match, absolute:false),
     ]);
 });
 
@@ -119,7 +120,7 @@ test('通知はすべてデータベースに保存する（メールでは送�
     $notifications = [
         new FavoriteNotification($this->user, $this->animal),
         new MatchNotification($this->user, $this->animal),
-        new CompleteNotification($this->user, $this->animal),
+        new CompleteNotification($this->user, $this->animal, $this->match),
         new UserMatchNotification($this->match),
         new UserChatMessageNotification($this->match, 'こんにちは'),
         new UserCompleteNotification($this->match),

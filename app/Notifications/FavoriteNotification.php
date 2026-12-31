@@ -40,7 +40,7 @@ class FavoriteNotification extends Notification
             'message' => "{$this->user->nickname}さんが「{$this->animal->animal_name}」に興味ありしました",
             'animal_id' => $this->animal->id,
             'user_id' => $this->user->id,
-            'url' => route('org.favorite.index', absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
+            'url' => route('org.favorite.index', ['animal_id' => $this->animal->id] ,absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
         ];
     }
 }

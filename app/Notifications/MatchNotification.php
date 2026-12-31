@@ -41,7 +41,7 @@ class MatchNotification extends Notification
             'animal_id' => $this->animal->id,
             'animal_name' => $this->animal->animal_name,
             'user_id' => $this->user->id,
-            'url' => route('org.match.index', absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
+            'url' => route('org.match.index', ['animal_id' => $this->animal->id] ,absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
         ];
     }
 }

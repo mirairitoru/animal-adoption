@@ -146,7 +146,7 @@ class DatabaseSeeder extends Seeder
             'match_id' => $adoptedMatch->id,
             'status' => 'active',
         ]);
-        $this->notify($organization, new CompleteNotification($user, $adoptedAnimal));
+        $this->notify($organization, new CompleteNotification($user, $adoptedAnimal, $adoptedMatch));
         $this->notify($user, new UserCompleteNotification($adoptedMatch));
 
         // 既読と未読が混ざるように、古い方から半分ほど既読にする

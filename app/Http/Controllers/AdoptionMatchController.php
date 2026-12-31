@@ -328,6 +328,7 @@ class AdoptionMatchController extends Controller
                         new CompleteNotification(
                             $match->user,
                             $animal,
+                            $match,
                         )
                     );
 

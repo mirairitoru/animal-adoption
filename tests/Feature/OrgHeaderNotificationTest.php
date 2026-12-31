@@ -1,9 +1,11 @@
 <?php
 
 use App\Models\Animal;
+use App\Models\Favorite;
 use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\FavoriteNotification;
+use App\Notifications\MatchNotification;
 
 test('ヘッダーのお知らせに最近の通知の内容と未読件数が表示される', function () {
     $org = Organization::factory()->create();
@@ -37,18 +39,78 @@ test('ヘッダーのお知らせは最新5件まで表示される', function (
     $response->assertSee('動物6号')->assertSee('動物2号')->assertDontSee('動物1号');
 });
 
-test('通知を開くと既読になり該当ページへ移動する', function () {
+test('興味ありの通知を開くと既読になり、その動物を選択した興味あり画面へ移動する', function () {
     $org = Organization::factory()->create();
-    $animal = Animal::factory()->create(['organization_id' => $org->id]);
-    $org->notify(new FavoriteNotification(User::factory()->create(), $animal));
-
+    $animal = Animal::factory()->create(['organization_id' => $org->id, 'animal_name' => 'ポチ太郎']);
+    $user = User::factory()->create();
+    Favorite::create(['user_id' => $user->id, 'animal_id' => $animal->id, 'status' => 'pending']);
+    $org->notify(new FavoriteNotification($user, $animal));
     $notification = $org->notifications()->first();
+    $url = route('org.favorite.index', ['animal_id' => $animal->id]);
 
     $this->actingAs($org, 'org')
         ->get(route('notifications.show', $notification->id))
-        ->assertRedirect(route('org.favorite.index'));
+        ->assertRedirect($url);
 
     expect($notification->fresh()->read_at)->not->toBeNull();
+
+    // 移動先で、その動物が選択された状態になっている
+    $this->actingAs($org, 'org')
+        ->get($url)
+        ->assertOk()
+        ->assertSee('ポチ太郎のリクエスト')
+        ->assertDontSee('動物を選択してください');
+});
+
+test('マッチ成立の通知を開くと、その動物を選択したマッチ画面へ移動する', function () {
+    [$org, $animal, $user, $match] = createMatchWithChat();
+    $org->notify(new MatchNotification($user, $animal));
+    $url = route('org.match.index', ['animal_id' => $animal->id]);
+
+    $this->actingAs($org, 'org')
+        ->get(route('notifications.show', $org->notifications()->first()->id))
+        ->assertRedirect($url);
+
+    $this->actingAs($org, 'org')
+        ->get($url)
+        ->assertOk()
+        ->assertSee(route('org.match.status.update', $match), false)
+        ->assertDontSee('動物を選択してください');
+});
+
+test('譲渡完了にして届いた通知を開くと、譲渡相手とのチャット画面へ移動する', function () {
+    [$org, $animal, $user, $match] = createMatchWithChat();
+
+    // 実際の操作と同じく、団体がステータスを譲渡完了に変えて通知を届ける
+    $this->actingAs($org, 'org')
+        ->patch(route('org.match.status.update', $match), ['status' => '譲渡完了'])
+        ->assertRedirect();
+
+    $this->actingAs($org, 'org')
+        ->get(route('notifications.show', $org->notifications()->first()->id))
+        ->assertRedirect(route('org.chat.show', $match));
+
+    // 譲渡完了後もチャット画面を開ける
+    $this->actingAs($org, 'org')
+        ->get(route('org.chat.show', $match))
+        ->assertOk()
+        ->assertSee($user->nickname);
+});
+
+test('団体メニューのリンク先（ダッシュボード・保護動物一覧）が、団体マイページにある', function () {
+    $org = Organization::factory()->create();
+
+    // 別の画面（団体情報編集）のメニューにも、マイページのURLが付いている
+    $this->actingAs($org, 'org')
+        ->get(route('org.mypage.edit'))
+        ->assertOk()
+        ->assertSee('href="' . route('org.mypage') . '#index"', false)
+        ->assertSee('href="' . route('org.mypage') . '#animal.index"', false);
+
+    // 移動先の id が1つずつある
+    $html = $this->actingAs($org, 'org')->get(route('org.mypage'))->assertOk()->getContent();
+    expect(substr_count($html, 'id="index"'))->toBe(1);
+    expect(substr_count($html, 'id="animal.index"'))->toBe(1);
 });
 
 test('団体のログアウトはヘッダーではなくサイドメニューにある', function () {

@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\AdoptionMatch;
 use App\Models\Animal;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
@@ -17,6 +18,7 @@ class CompleteNotification extends Notification
     public function __construct(
         public User $user,
         public Animal $animal,
+        public AdoptionMatch $match,
     ){}
 
     /**
@@ -40,7 +42,8 @@ class CompleteNotification extends Notification
             'message' => "「{$this->animal->animal_name}」を{$this->user->nickname}さんへ譲渡しました。",
             'animal_id' => $this->animal->id,
             'user_id' => $this->user->id,
-            'url' => route('org.mypage', absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
+            'match_id' => $this->match->id,
+            'url' => route('org.chat.show', $this->match ,absolute: false), // ドメインを含めないパスで保存する（/org/favorite など）
         ];
     }
 }

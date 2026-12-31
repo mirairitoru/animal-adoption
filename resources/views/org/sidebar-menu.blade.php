@@ -4,7 +4,7 @@
     </div>
     <ul class="space-y-6 text-gray-700 font-medium">
         <li>
-            <a href="{{ route('org.mypage') }}" class="hover:underline hover:text-[#5293FF]">ダッシュボード</a>
+            <a href="{{ route('org.mypage') }}#index" class="hover:underline hover:text-[#5293FF]">ダッシュボード</a>
         </li>
         <li>
             <a href="{{ route('org.animals.create') }}"
@@ -15,7 +15,7 @@
             </a>
         </li>
         <li>
-            <a href="{{ route('org.mypage') }}#index" class="hover:underline hover:text-[#5293FF]">保護動物一覧</a>
+            <a href="{{ route('org.mypage') }}#animal.index" class="hover:underline hover:text-[#5293FF]">保護動物一覧</a>
         </li>
         <li>
             <a href="{{ route('org.favorite.index') }}"
