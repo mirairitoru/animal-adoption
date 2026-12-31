@@ -47,7 +47,7 @@ class NotificationController extends Controller
     {
         $notifications = Auth::guard('web')->user()->notifications()->latest()->paginate(10);
 
-        return view('notifications.index', ['notifications' => $notifications, 'sidebar' => 'user.sidebar']);
+        return view('notifications.index', ['notifications' => $notifications]);
     }
 
     // 保護団体の通知一覧（ユーザーと同じ画面を使う）
@@ -55,7 +55,7 @@ class NotificationController extends Controller
     {
         $notifications = Auth::guard('org')->user()->notifications()->latest()->paginate(10);
 
-        return view('notifications.index', ['notifications' => $notifications, 'sidebar' => 'org.sidebar']);
+        return view('notifications.index', ['notifications' => $notifications]);
     }
 
     // ログイン中の団体 / ユーザー本人の通知か確認

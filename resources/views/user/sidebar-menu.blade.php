@@ -12,12 +12,12 @@
             </a>
         </li>
         <li>
-            <a href="{{ route('user.mypage') }}" class="hover:underline hover:text-[#5293FF]">
+            <a href="{{ route('user.mypage') }}#index" class="hover:underline hover:text-[#5293FF]">
                 興味ありリスト一覧
             </a>
         </li>
         <li>
-            <a href="{{ route('user.mypage') }}" class="hover:underline hover:text-[#5293FF]">
+            <a href="{{ route('user.mypage') }}#match" class="hover:underline hover:text-[#5293FF]">
                 マッチした動物一覧
             </a>
         </li>

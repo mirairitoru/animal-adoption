@@ -36,6 +36,43 @@ test('ユーザーのログアウトはヘッダーではなくサイドメニ�
     expect($html)->toContain('action="' . route('logout') . '"');
 });
 
+// ===== マイページのメニュー =====
+
+// with([...]) … 同じテストを、ルート名を変えながら1画面ずつ実行する
+test('どの画面のメニューからでも、マイページの各一覧へ移動できる', function (string $routeName) {
+    $html = $this->actingAs(User::factory()->create(), 'web')->get(route($routeName))->assertOk()->getContent();
+
+    // 「#index」だけだと他の画面では反応しないため、マイページのURLが付いていることを確認する
+    expect($html)
+        ->toMatch('/href="' . preg_quote(route('user.mypage'), '/') . '#index"[^>]*>\s*興味ありリスト一覧/')
+        ->toMatch('/href="' . preg_quote(route('user.mypage'), '/') . '#match"[^>]*>\s*マッチした動物一覧/');
+})->with([
+    'マイページ' => 'user.mypage',
+    'プロフィール編集' => 'mypage.edit',
+    'チャット一覧' => 'user.chat.index',
+    'お気に入り一覧' => 'bookmarks.index',
+    'お知らせ' => 'user.notifications.index',
+]);
+
+test('マイページに、メニューの移動先（#index・#match）が1つずつある', function () {
+    $html = $this->actingAs(User::factory()->create(), 'web')->get(route('user.mypage'))->assertOk()->getContent();
+
+    // id は1画面に1つだけ（重複すると正しい位置へ移動できないことがある）
+    expect(substr_count($html, 'id="index"'))->toBe(1);
+    expect(substr_count($html, 'id="match"'))->toBe(1);
+});
+
+test('サイドバーは、お気に入り一覧とお知らせには表示しない', function (string $routeName, int $menuCount) {
+    $html = $this->actingAs(User::factory()->create(), 'web')->get(route($routeName))->assertOk()->getContent();
+
+    // スマホメニューは全画面にあるので、サイドバーがある画面は2つ、ない画面は1つになる
+    expect(substr_count($html, '【ユーザーマイページ】'))->toBe($menuCount);
+})->with([
+    'マイページ（あり）' => ['user.mypage', 2],
+    'お気に入り一覧（なし）' => ['bookmarks.index', 1],
+    'お知らせ（なし）' => ['user.notifications.index', 1],
+]);
+
 // ===== お気に入り =====
 
 test('ユーザーは動物をお気に入りに追加・解除でき、「興味あり」や団体への通知には影響しない', function () {
@@ -142,6 +179,25 @@ test('譲渡完了にするとユーザーに通知される', function () {
         ->assertRedirect();
 
     expect($user->notifications()->first()->type)->toBe(UserCompleteNotification::class);
+});
+
+test('譲渡完了の通知を開くと、その動物のチャット画面へ移動する', function () {
+    [$org, $animal, $user, $match] = makeMatch();
+    $match->update(['status' => '譲渡完了']);
+    $user->notify(new UserCompleteNotification($match));
+    $notification = $user->notifications()->first();
+
+    $this->actingAs($user, 'web')
+        ->get(route('notifications.show', $notification->id))
+        ->assertRedirect(route('user.chat.show', $match));
+
+    expect($notification->fresh()->read_at)->not->toBeNull();
+
+    // 譲渡完了後もチャット画面を開ける
+    $this->actingAs($user, 'web')
+        ->get(route('user.chat.show', $match))
+        ->assertOk()
+        ->assertSee($animal->animal_name);
 });
 
 test('ユーザーのヘッダーに最近の通知と未読件数が表示される', function () {

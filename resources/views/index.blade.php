@@ -122,7 +122,7 @@
             </div>
         </div>
 
-        <div class="max-w-5xl mx-auto">
+        <div class="md:max-w-5xl max-w-lg mx-auto">
             @include('org.animals.show')
         </div>
     </section>

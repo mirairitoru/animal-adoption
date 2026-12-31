@@ -1,5 +1,5 @@
 {{-- 詳細 --}}
-<button class="bg-gray-200 px-4 py-1 w-28 open-modal"
+<button class="bg-gray-200 px-4 py-1 w-full hover:bg-gray-300 hover:text-white open-modal"
     data-id="{{ $animal->id }}"
     data-animal_name="{{ $animal->animal_name }}"
     data-species="{{ $animal->species }}"

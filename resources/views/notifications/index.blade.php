@@ -2,7 +2,6 @@
 <x-app-layout>
     <x-page-decorations />
     <div class="flex">
-        @include($sidebar)
         <div class="flex-1 px-4 md:px-10 py-10">
             <div class="flex items-center justify-center gap-4 mt-6">
                 <svg class="icon icon-bullhorn w-8 h-8 text-[#F5A04A]"><use href="/icons.svg#icon-bullhorn"></use></svg>

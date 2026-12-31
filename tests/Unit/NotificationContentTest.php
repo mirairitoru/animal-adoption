@@ -95,13 +95,13 @@ test('チャット通知（ユーザー向け）は、長いメッセージを�
     expect($data['url'])->toBe(route('user.chat.show', $this->match, absolute:false));
 });
 
-test('譲渡完了通知（ユーザー向け）', function () {
+test('譲渡完了通知（ユーザー向け）は、チャット画面へ移動する', function () {
     $data = (new UserCompleteNotification($this->match))->toDatabase($this->user);
 
     expect($data)->toMatchArray([
         'type' => 'complete',
         'message' => '「ポチ」の譲渡が完了しました。新しい家族としてよろしくお願いします。',
-        'url' => route('user.mypage',absolute:false),
+        'url' => route('user.chat.show', $this->match, absolute:false),
     ]);
 });
 

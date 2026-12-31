@@ -14,8 +14,7 @@
             </p>
         @else
             @foreach ($favorites as $favorite)
-                <div class="border border-gray-300 p-4 mb-8 
-                            flex justify-between items-center gap-4">
+                <div class="border border-gray-300 p-4 mb-8 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
 
                     {{-- 左側 --}}
                     <div class="flex gap-4">
@@ -57,7 +56,7 @@
                                 :message="'「' . $favorite->animal->animal_name . '」の興味ありをキャンセルしますか？'"
                                 note="保護団体へ送った「興味あり」が取り消されます。"
                                 confirm-text="キャンセルする"
-                                class="bg-gray-200 px-4 py-1 rounded w-full sm:w-auto">
+                                class="bg-gray-200 px-4 py-1 rounded w-full hover:bg-gray-300 hover:text-white">
                                 キャンセル
                             </x-confirm-submit-button>
                         </form>

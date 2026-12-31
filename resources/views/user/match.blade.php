@@ -15,7 +15,7 @@
             </div>
         @else
             @foreach ($matches as $match)
-                <div class="border p-4 mb-8 flex justify-between items-center">
+                <div class="border p-4 mb-8 flex flex-col gap-4 lg:flex-row lg:justify-between lg:items-center">
                     {{-- 左側 --}}
                     <div class="flex">
                         <div class="w-24 h-24 bg-gray-200 flex items-center justify-center">
@@ -38,7 +38,7 @@
                     <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-4 text-center">
 
                         {{-- ステータス --}}
-                        <div class="{{ $match->status === '譲渡完了' ? 'bg-red-500' : 'bg-blue-500' }} text-white px-4 py-1 w-30">
+                        <div class="{{ $match->status === '譲渡完了' ? 'bg-red-500' : 'bg-blue-500' }} text-white px-4 py-1 w-full">
                             {{ $match->status === '譲渡準備中' ? '譲渡準備中' : '譲渡完了' }}
                         </div>
 
@@ -46,7 +46,7 @@
 
                         {{-- チャット一覧 --}}
                         {{-- @if($match->status !== '譲渡完了') --}}
-                            <a href="{{ route('user.chat.show', $match->id) }}" class="bg-gray-200 px-4 py-1 w-30 inline-flex items-center justify-center">
+                            <a href="{{ route('user.chat.show', $match->id) }}" class="bg-gray-200 px-4 py-1 w-full inline-flex items-center justify-center hover:bg-gray-300 hover:text-white">
                                 チャットへ >
                             </a>
                         {{-- @endif --}}
@@ -59,7 +59,7 @@
                                     :message="'「' . $match->animal->animal_name . '」とのマッチをキャンセルしますか？'"
                                     note="マッチが解除され、この子は再び「募集中」に戻ります。"
                                     confirm-text="キャンセルする"
-                                    class="bg-gray-200 px-4 py-1 w-30">
+                                    class="bg-gray-200 px-4 py-1 w-full hover:bg-gray-300 hover:text-white">
                                     キャンセル
                                 </x-confirm-submit-button>
                             @endif

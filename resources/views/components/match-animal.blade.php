@@ -1,5 +1,5 @@
 <button
-    class="open-modal border bg-gray-200 px-3 py-1 w-full"
+    class="open-modal border bg-gray-200 px-4 py-1 w-full hover:bg-gray-300 hover:text-white"
     data-id="{{ $match->animal->id }}"
     data-animal_name="{{ $match->animal->animal_name }}"
     data-species="{{ $match->animal->species }}"

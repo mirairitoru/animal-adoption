@@ -15,7 +15,7 @@
             </a>
         </li>
         <li>
-            <a href="{{ route('org.mypage') }}" class="hover:underline hover:text-[#5293FF]">保護動物一覧</a>
+            <a href="{{ route('org.mypage') }}#index" class="hover:underline hover:text-[#5293FF]">保護動物一覧</a>
         </li>
         <li>
             <a href="{{ route('org.favorite.index') }}"
