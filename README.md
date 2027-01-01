@@ -9,6 +9,165 @@
 
 > アクセスがないときはサーバーが停止しているため、最初の表示に10秒ほどかかることがあります。
 
+## 画面一覧
+
+表示されている名前や団体名は、すべてダミーデータです。画像をクリックすると拡大できます。
+
+### 共通
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>ログイン</b><br>
+      タブで「一般ユーザー」と「保護団体」を切り替えてログインします。<br><br>
+      <img src="./assets/ログイン.png" alt="ログイン" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>トップ・動物検索</b><br>
+      名前、種類、年齢、性別、性格を組み合わせて動物を探せます。<br><br>
+      <img src="./assets/home.png" alt="トップ・動物検索" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>動物一覧</b><br>
+      募集中の動物を、写真つきのカードで表示します。<br><br>
+      <img src="./assets/animals-list.png" alt="動物一覧" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>動物一覧（ページ下部）</b><br>
+      フッターから、サービスの紹介や利用の流れなどの案内ページへ移動できます。<br><br>
+      <img src="./assets/animals-list1.png" alt="動物一覧（ページ下部）" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>動物の詳細</b><br>
+      「詳細を見る」を押すと、一覧の上に詳細が開きます。<br><br>
+      <img src="./assets/animals-show1.png" alt="動物の詳細" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>動物の詳細（拡大）</b><br>
+      性格、健康状態、所属する保護団体を確認できます。里親希望者は、ここから「興味あり」を送れます（画像は保護団体で見た画面のため、ボタンは利用不可になっています）。<br><br>
+      <img src="./assets/animal-shows.png" alt="動物の詳細（拡大）" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>このサービスについて</b><br>
+      里親希望者と保護団体、それぞれにできることを紹介します。<br><br>
+      <img src="./assets/about.png" alt="このサービスについて" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>利用の流れ</b><br>
+      会員登録から譲渡完了までを、6つのステップで説明します。<br><br>
+      <img src="./assets/flow.png" alt="利用の流れ" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>よくある質問</b><br>
+      質問を押すと回答が開きます。<br><br>
+      <img src="./assets/faq.png" alt="よくある質問" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>最近の通知</b><br>
+      ヘッダーの「お知らせ」から、新しい通知と未読の件数をすぐに確認できます（画像は保護団体の画面）。<br><br>
+      <img src="./assets/org-notifications.png" alt="最近の通知" width="100%">
+    </td>
+  </tr>
+</table>
+
+### 里親希望者
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>マイページ</b><br>
+      登録したプロフィールを確認できます。保護団体は、この内容を見てマッチを承認します。<br><br>
+      <img src="./assets/user-profile.png" alt="マイページ" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>興味ありリスト一覧</b><br>
+      「興味あり」を送った動物の承認状況を確認し、取り消すこともできます。<br><br>
+      <img src="./assets/user-favorite.png" alt="興味ありリスト一覧" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>マッチした動物一覧</b><br>
+      譲渡の状況を確認し、チャットへの移動やマッチのキャンセルができます。<br><br>
+      <img src="./assets/user-match.png" alt="マッチした動物一覧" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>お気に入り</b><br>
+      気になる動物を保存しておき、募集の状況もまとめて確認できます。<br><br>
+      <img src="./assets/animals-bookmark.png" alt="お気に入り" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>チャット</b><br>
+      マッチした保護団体とやり取りできます。選択中のチャットには色が付きます。<br><br>
+      <img src="./assets/user-chat.png" alt="チャット" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>お知らせ一覧</b><br>
+      マッチ成立、チャットの新着、譲渡完了などの通知をまとめて確認できます。<br><br>
+      <img src="./assets/message-list.png" alt="お知らせ一覧" width="100%">
+    </td>
+  </tr>
+</table>
+
+### 保護団体
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>ダッシュボード・保護動物一覧</b><br>
+      登録数や募集中などの件数を確認し、動物の登録、編集、削除ができます。<br><br>
+      <img src="./assets/org-dash.png" alt="ダッシュボード・保護動物一覧" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>画像のトリミング</b><br>
+      動物の画像を登録するときに、使う範囲を選んで切り抜けます。<br><br>
+      <img src="./assets/image-split.png" alt="画像のトリミング" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>マッチ管理（興味あり一覧）</b><br>
+      動物ごとに「興味あり」を送った里親希望者を確認し、1人を選んでマッチを承認します。<br><br>
+      <img src="./assets/animals-macth.png" alt="マッチ管理（興味あり一覧）" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>マッチ管理（マッチ中一覧）</b><br>
+      マッチした相手と進行状況を確認し、「譲渡準備中」から「譲渡完了」に変更します。<br><br>
+      <img src="./assets/org-match.png" alt="マッチ管理（マッチ中一覧）" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>チャット</b><br>
+      マッチした里親希望者とやり取りできます。相手のメッセージには既読が付きます。<br><br>
+      <img src="./assets/org-chat.png" alt="保護団体のチャット" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>保護団体詳細情報</b><br>
+      登録した団体の活動内容や譲渡実績を確認できます。<br><br>
+      <img src="./assets/org-show.png" alt="保護団体詳細情報" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>団体情報編集</b><br>
+      団体の画像や活動内容を変更できます。<br><br>
+      <img src="./assets/org-edit.png" alt="団体情報編集" width="100%">
+    </td>
+    <td width="50%"></td>
+  </tr>
+</table>
+
 ## 利用の流れ
 
 ```mermaid
@@ -206,162 +365,3 @@ erDiagram
 ```
 
 `images`、`notifications`、`messages` の送信者、`message_reads` の読んだ人は、種類（`_type`）と ID の組で相手を表すため、線でつないでいません。
-
-## 画面一覧
-
-表示されている名前や団体名は、すべてダミーデータです。画像をクリックすると拡大できます。
-
-### 共通
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <b>ログイン</b><br>
-      タブで「一般ユーザー」と「保護団体」を切り替えてログインします。<br><br>
-      <img src="./assets/ログイン.png" alt="ログイン" width="100%">
-    </td>
-    <td width="50%" valign="top">
-      <b>トップ・動物検索</b><br>
-      名前、種類、年齢、性別、性格を組み合わせて動物を探せます。<br><br>
-      <img src="./assets/home.png" alt="トップ・動物検索" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>動物一覧</b><br>
-      募集中の動物を、写真つきのカードで表示します。<br><br>
-      <img src="./assets/animals-list.png" alt="動物一覧" width="100%">
-    </td>
-    <td width="50%" valign="top">
-      <b>動物一覧（ページ下部）</b><br>
-      フッターから、サービスの紹介や利用の流れなどの案内ページへ移動できます。<br><br>
-      <img src="./assets/animals-list1.png" alt="動物一覧（ページ下部）" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>動物の詳細</b><br>
-      「詳細を見る」を押すと、一覧の上に詳細が開きます。<br><br>
-      <img src="./assets/animals-show1.png" alt="動物の詳細" width="100%">
-    </td>
-    <td width="50%" valign="top">
-      <b>動物の詳細（拡大）</b><br>
-      性格、健康状態、所属する保護団体を確認できます。里親希望者は、ここから「興味あり」を送れます（画像は保護団体で見た画面のため、ボタンは利用不可になっています）。<br><br>
-      <img src="./assets/animal-shows.png" alt="動物の詳細（拡大）" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>このサービスについて</b><br>
-      里親希望者と保護団体、それぞれにできることを紹介します。<br><br>
-      <img src="./assets/about.png" alt="このサービスについて" width="100%">
-    </td>
-    <td width="50%" valign="top">
-      <b>利用の流れ</b><br>
-      会員登録から譲渡完了までを、6つのステップで説明します。<br><br>
-      <img src="./assets/flow.png" alt="利用の流れ" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>よくある質問</b><br>
-      質問を押すと回答が開きます。<br><br>
-      <img src="./assets/faq.png" alt="よくある質問" width="100%">
-    </td>
-    <td width="50%" valign="top">
-      <b>最近の通知</b><br>
-      ヘッダーの「お知らせ」から、新しい通知と未読の件数をすぐに確認できます（画像は保護団体の画面）。<br><br>
-      <img src="./assets/org-notifications.png" alt="最近の通知" width="100%">
-    </td>
-  </tr>
-</table>
-
-### 里親希望者
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <b>マイページ</b><br>
-      登録したプロフィールを確認できます。保護団体は、この内容を見てマッチを承認します。<br><br>
-      <img src="./assets/user-profile.png" alt="マイページ" width="100%">
-    </td>
-    <td width="50%" valign="top">
-      <b>興味ありリスト一覧</b><br>
-      「興味あり」を送った動物の承認状況を確認し、取り消すこともできます。<br><br>
-      <img src="./assets/user-favorite.png" alt="興味ありリスト一覧" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>マッチした動物一覧</b><br>
-      譲渡の状況を確認し、チャットへの移動やマッチのキャンセルができます。<br><br>
-      <img src="./assets/user-match.png" alt="マッチした動物一覧" width="100%">
-    </td>
-    <td width="50%" valign="top">
-      <b>お気に入り</b><br>
-      気になる動物を保存しておき、募集の状況もまとめて確認できます。<br><br>
-      <img src="./assets/animals-bookmark.png" alt="お気に入り" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>チャット</b><br>
-      マッチした保護団体とやり取りできます。選択中のチャットには色が付きます。<br><br>
-      <img src="./assets/user-chat.png" alt="チャット" width="100%">
-    </td>
-    <td width="50%" valign="top">
-      <b>お知らせ一覧</b><br>
-      マッチ成立、チャットの新着、譲渡完了などの通知をまとめて確認できます。<br><br>
-      <img src="./assets/message-list.png" alt="お知らせ一覧" width="100%">
-    </td>
-  </tr>
-</table>
-
-### 保護団体
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <b>ダッシュボード・保護動物一覧</b><br>
-      登録数や募集中などの件数を確認し、動物の登録、編集、削除ができます。<br><br>
-      <img src="./assets/org-dash.png" alt="ダッシュボード・保護動物一覧" width="100%">
-    </td>
-    <td width="50%" valign="top">
-      <b>画像のトリミング</b><br>
-      動物の画像を登録するときに、使う範囲を選んで切り抜けます。<br><br>
-      <img src="./assets/image-split.png" alt="画像のトリミング" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>マッチ管理（興味あり一覧）</b><br>
-      動物ごとに「興味あり」を送った里親希望者を確認し、1人を選んでマッチを承認します。<br><br>
-      <img src="./assets/animals-macth.png" alt="マッチ管理（興味あり一覧）" width="100%">
-    </td>
-    <td width="50%" valign="top">
-      <b>マッチ管理（マッチ中一覧）</b><br>
-      マッチした相手と進行状況を確認し、「譲渡準備中」から「譲渡完了」に変更します。<br><br>
-      <img src="./assets/org-match.png" alt="マッチ管理（マッチ中一覧）" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>チャット</b><br>
-      マッチした里親希望者とやり取りできます。相手のメッセージには既読が付きます。<br><br>
-      <img src="./assets/org-chat.png" alt="保護団体のチャット" width="100%">
-    </td>
-    <td width="50%" valign="top">
-      <b>保護団体詳細情報</b><br>
-      登録した団体の活動内容や譲渡実績を確認できます。<br><br>
-      <img src="./assets/org-show.png" alt="保護団体詳細情報" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>団体情報編集</b><br>
-      団体の画像や活動内容を変更できます。<br><br>
-      <img src="./assets/org-edit.png" alt="団体情報編集" width="100%">
-    </td>
-    <td width="50%"></td>
-  </tr>
-</table>
